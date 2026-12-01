@@ -52,7 +52,8 @@ const INJURY_HISTORY_LIMIT := 12
 ## season that starts after the draft (the 2027 draft follows the 2026-27 season).
 var pick_owners: Dictionary = {}
 const CAREER_COLUMNS := ["year", "team", "gp", "seconds", "points", "fgm", "fga", "tpm", "tpa", "ftm", "fta", "oreb", "dreb", "ast", "stl", "blk", "tov", "pf"]
-const NEWS_LIMIT := 300
+## 1,200 since D-080 N3: the daily league stories (results, streaks, Player of the Week) would push a season's news out of a 300 cap.
+const NEWS_LIMIT := 1200
 ## Structured transactions (D-077 E): every signing, release, trade and staff move, newest last, with a stable id from `ids` (kind "txn").
 ## [{"id", "date" (ISO), "kind" ("signing" | "release" | "trade" | "staff" | "draft" | "retirement"), "text", "team", "other" (team id or 0),
 ##   "players": [ids]}]. Kept to the last TRANSACTION_LIMIT.

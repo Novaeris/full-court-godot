@@ -20,10 +20,11 @@ func test_news_items_can_be_added_and_are_capped() -> void:
 	w.add_news(FcDate.new(2026, 11, 1), "injury", "Someone got hurt", 1)
 	assert_eq(w.news.size(), 1)
 	assert_eq(w.news[0]["date"], "2026-11-01")
-	for i in 400:
+	var count := FcWorld.NEWS_LIMIT + 100   # past the cap, whatever it is (1,200 since D-080 N3)
+	for i in count:
 		w.add_news(FcDate.new(2026, 11, 1), "milestone", "item %d" % i)
 	assert_eq(w.news.size(), FcWorld.NEWS_LIMIT)
-	assert_eq(w.news[w.news.size() - 1]["text"], "item 399", "the newest items are kept")
+	assert_eq(w.news[w.news.size() - 1]["text"], "item %d" % (count - 1), "the newest items are kept")
 
 
 func test_a_season_produces_champion_and_award_news() -> void:

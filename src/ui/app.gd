@@ -693,6 +693,33 @@ func show_career_calendar(args: Dictionary = {}) -> void:
 	box.add_child(scroll)
 
 
+## The Full Court Network for the career's league (D-080 N3): the same screen as Owner Mode; the player's own club counts as "my team".
+func show_career_network(args: Dictionary = {}) -> void:
+	var g := career.game()
+	if g == null:
+		_say("Join a team first.")
+		return
+	var box := _reset("Full Court Network", {"id": "career_network", "skin": FcModeSkin.BROADCAST, "back": show_career_hub, "header": {"kind": "none"}})
+	var bar := HBoxContainer.new()
+	bar.add_child(FcButton.make("Back", FcButton.Variant.GHOST, show_career_hub, "chevron-left"))
+	box.add_child(bar)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var screen := FcNetworkScreen.build(FcOwnerContext.new(g, _say, show_career_hub), args, {
+		"go": func(next: Dictionary) -> void: show_career_network(next),
+		"open_game": func(id: int) -> void: _career_open_game(id),
+		"open_player": func(id: int) -> void:
+			var vm := FcPlayerPresentation.from_player(g.state.world, id, g.state.current_season, g.league_id, "career")
+			if not vm.is_empty():
+				FcPlayerProfile.open_modal(self, vm),
+		"open_team": func(id: int) -> void: show_career_calendar({"team": id}),
+	})
+	screen.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(screen)
+	box.add_child(scroll)
+
+
 func _career_open_game(game_id: int) -> void:
 	var g := career.game()
 	var game := g.season().game_by_id(game_id)
@@ -896,6 +923,9 @@ func _career_season_tab() -> Control:
 	var calendar := FcUiTables.button("Calendar", func(): show_career_calendar())
 	calendar.disabled = g == null
 	buttons.add_child(calendar)
+	var network := FcUiTables.button("Network", func(): show_career_network())
+	network.disabled = g == null
+	buttons.add_child(network)
 	buttons.add_child(FcUiTables.button("Sim settings", open_sim_settings))
 	var finish := FcUiTables.button("Finish the season", on_career_finish_season)
 	finish.tooltip_text = "Plays everything left, records your season, and runs the league offseason into the next season."
@@ -1487,6 +1517,7 @@ func _register_routes() -> void:
 	navigator.register("player", func(args: Dictionary) -> void: show_player_page(int(args.get("id", 0))))
 	navigator.register("game", func(args: Dictionary) -> void: show_game_center(int(args.get("id", 0))))
 	navigator.register("calendar", func(args: Dictionary) -> void: show_calendar(args))
+	navigator.register("network", func(args: Dictionary) -> void: show_network(args))
 
 
 ## The season calendar (D-077 M6): month, week and day views of any team, its conference or the league, the day's scoreboard and what
@@ -1508,6 +1539,29 @@ func show_calendar(args: Dictionary = {}) -> void:
 	})
 	screen.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	screen.name = "CalendarScreen"
+	scroll.add_child(screen)
+	box.add_child(scroll)
+
+
+## The Full Court Network (D-080 N3): the league's stories from stored events, power rankings, the MVP race and the season archive. A story
+## opens its game (Game Center), its player (profile page) or its club (that club's calendar).
+func show_network(args: Dictionary = {}) -> void:
+	var team: FcTeam = controller.state.world.teams.get_by_id(controller.state.user_team_id)
+	var box := _reset("Full Court Network", {"id": "network", "skin_props": FcModeSkin.franchise(team.branding.primary_color if team != null else ""),
+		"back": navigator.stack_back(), "header": {"kind": "none"}})
+	var bar := HBoxContainer.new()
+	bar.add_child(FcButton.make("Back", FcButton.Variant.GHOST, func() -> void: go_back(), "chevron-left"))
+	box.add_child(bar)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var screen := FcNetworkScreen.build(_owner_ctx(), args, {
+		"go": func(next: Dictionary) -> void: navigator.replace("network", next),
+		"open_game": func(id: int) -> void: navigator.open("game", {"id": id}),
+		"open_player": func(id: int) -> void: navigator.open("player", {"id": id}),
+		"open_team": func(id: int) -> void: navigator.open("calendar", {"team": id}),
+	})
+	screen.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(screen)
 	box.add_child(scroll)
 
@@ -1609,7 +1663,7 @@ func show_dashboard() -> void:
 	var crest := FcUiTables.label("OWNER MODE", FcUiTokens.TYPE_MICRO)
 	crest.theme_type_variation = "CaptionLabel"
 	_tabs.rail_header.add_child(crest)
-	for item in [["Calendar", "calendar", func() -> void: navigator.open("calendar", {})], ["Save", "save", on_save]]:
+	for item in [["Calendar", "calendar", func() -> void: navigator.open("calendar", {})], ["Network", "tv", func() -> void: navigator.open("network", {})], ["Save", "save", on_save]]:
 		_tabs.rail_footer.add_child(_rail_action(str(item[0]), str(item[1]), item[2]))
 	if controller.state.mode == FcGameState.MODE_OWNER:
 		_tabs.rail_footer.add_child(_rail_action("Help", "circle-help", start_tutorial))

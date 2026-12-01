@@ -237,6 +237,9 @@ func _build_screen() -> void:
 		if target != null:
 			_app.navigator.open("game", {"id": target.id})
 		return
+	if _screen == "owner_network":   # the Full Court Network (D-080 N3); tab=<filter id> picks a filter
+		_app.navigator.open("network", {"filter": _tab} if _tab != "" else {})
+		return
 	if _screen == "owner_calendar":   # the season calendar (D-077 M6); tab=week|day|league picks the view or the league scope
 		var args := {}
 		if _tab == "week" or _tab == "day":
