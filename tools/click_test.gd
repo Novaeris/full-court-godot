@@ -91,8 +91,12 @@ func _run() -> void:
 	await _click_tree_row(roster_tree, 1)
 	await _click_button("Player profile of selected player")
 	var dialog := _visible_dialog()
-	_expect(dialog != null or _app.host.modals.count() > 0, "the player profile appeared")
-	if _app.host.modals.count() > 0:
+	var full_page := _app.navigator.stack_depth() > 0   # since D-077 M4 the profile is a full page with Back
+	_expect(dialog != null or _app.host.modals.count() > 0 or full_page, "the player profile appeared")
+	if full_page:
+		_app.go_back()
+		await _frames(3)
+	elif _app.host.modals.count() > 0:
 		_app.host.modals.top().close(true)
 		await _frames(3)
 	elif dialog != null:
@@ -106,8 +110,11 @@ func _run() -> void:
 	_expect(team.roster.size() == size_before - 1, "Release removed the selected player (%d -> %d)" % [size_before, team.roster.size()])
 	await _click_tab("Market")
 	var fa_tree := _first_tree()
-	await _click_tree_row(fa_tree, fa_tree.get_root().get_child_count() - 1)   # the cheapest of the listed free agents
+	var fa_rows: int = (fa_tree as FcTable).row_count() if fa_tree is FcTable else (fa_tree as Tree).get_root().get_child_count()
+	await _click_tree_row(fa_tree, fa_rows - 1)   # the cheapest of the listed free agents
 	var before_sign := team.roster.size()
+	if fa_tree is FcTable:
+		_expect((fa_tree as FcTable).selected_id != null, "clicking a free agent selects him (%s)" % str((fa_tree as FcTable).selected_row().get("name", "none")))
 	await _click_button("Sign selected free agent")
 	_expect(team.roster.size() == before_sign + 1, "Sign selected free agent added the player (%s)" % _app._message.text)
 
@@ -268,7 +275,21 @@ func _click_button(text: String) -> void:
 	if b == null:
 		_fail("no visible button starting with '%s'" % text)
 		return
+	await _reveal(b)
 	await _click_at(b.get_global_rect().get_center())
+
+
+## Scrolls every scroll area around a control so it is on screen, as a player would before clicking it.
+func _reveal(control: Control) -> void:
+	var node := control.get_parent()
+	var scrolled := false
+	while node != null:
+		if node is ScrollContainer:
+			(node as ScrollContainer).ensure_control_visible(control)
+			scrolled = true
+		node = node.get_parent()
+	if scrolled:
+		await _frames(2)
 
 
 func _click_tab(name: String) -> void:
@@ -282,12 +303,25 @@ func _click_tab(name: String) -> void:
 
 ## Clicks one of the pages inside the open tab (Finances: 0 summary, 1 prices, 2 sponsors and loans, 3 arena; Trades: 0 offers, 1 propose).
 func _click_page(index: int) -> void:
-	var pages := _app._tabs.get_current_tab_control() as FcTabPages
+	var pages := _inner_pages(_app._tabs.get_current_tab_control())
 	if pages == null:
 		_fail("the Finances tab has no pages")
 		return
 	await _click_at(pages.tab_button(index).get_global_rect().get_center())
 	_expect(pages.current_tab == index, "the Finances page %d opened" % index)
+
+
+## The sub-pages inside an Owner section (the section itself is wrapped in a scroll area, so the tabs are inside it).
+func _inner_pages(node: Node) -> FcTabPages:
+	if node == null:
+		return null
+	if node is FcTabPages:
+		return node
+	for child in node.get_children():
+		var found := _inner_pages(child)
+		if found != null:
+			return found
+	return null
 
 
 func _click_tree_row(tree: Control, index: int) -> void:

@@ -37,9 +37,11 @@ func test_a_short_button_is_as_wide_as_a_finger_on_touch() -> void:
 
 
 func test_the_owner_action_row_wraps() -> void:
-	# the source of the 844 px line at Large text: it must be a flow container, not a plain row
-	var source := FileAccess.get_file_as_string("res://src/ui/app.gd")
-	assert_true(source.contains("var actions := HFlowContainer.new()"), "the dashboard action row wraps")
+	# the source of the 844 px line at Large text: it must be a flow container, not a plain row. Since D-079 the Owner time controls live
+	# in the top bar's action area, which must stay a flow container.
+	var bar := FcTopBar.new()
+	assert_true(bar.actions is HFlowContainer, "the dashboard action row wraps")
+	bar.free()
 
 
 func test_the_theme_has_a_focus_style_for_every_interactive_control() -> void:

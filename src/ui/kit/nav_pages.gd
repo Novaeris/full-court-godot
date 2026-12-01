@@ -27,10 +27,13 @@ var current_tab: int = 0:
 	get:
 		return _current
 var rail_header := VBoxContainer.new()
-var rail_footer := VBoxContainer.new()
+## Below the rail items on a wide window; beside the tab bar (as a row) on a narrow one, so its actions are never hidden.
+var rail_footer := BoxContainer.new()
 var content_top := VBoxContainer.new()
 
 var _tabs := FcTabBar.new()
+var _tab_row := HBoxContainer.new()
+var _rail_box := VBoxContainer.new()
 var _split := HBoxContainer.new()
 var _rail := PanelContainer.new()
 var _rail_items := VBoxContainer.new()
@@ -47,7 +50,10 @@ func _init() -> void:
 	add_theme_constant_override("separation", FcUiTokens.SPACE_2)
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_tabs.tab_selected.connect(func(id: String) -> void: open(int(id), true))
-	add_child(_tabs)
+	_tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tab_row.add_theme_constant_override("separation", FcUiTokens.SPACE_2)
+	_tab_row.add_child(_tabs)
+	add_child(_tab_row)
 	_split.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_split.add_theme_constant_override("separation", FcUiTokens.SPACE_4)
 	add_child(_split)
@@ -56,7 +62,7 @@ func _init() -> void:
 	_rail.name = "Rail"
 	var rail_scroll := ScrollContainer.new()
 	rail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	var rail_box := VBoxContainer.new()
+	var rail_box := _rail_box
 	rail_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rail_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	rail_box.add_theme_constant_override("separation", FcUiTokens.SPACE_3)
@@ -64,6 +70,8 @@ func _init() -> void:
 	_rail_items.add_theme_constant_override("separation", 2)
 	_rail_items.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	rail_footer.add_theme_constant_override("separation", 2)
+	rail_footer.vertical = true
+	rail_footer.name = "RailFooter"
 	rail_box.add_child(rail_header)
 	rail_box.add_child(_rail_items)
 	rail_box.add_child(rail_footer)
@@ -227,7 +235,13 @@ func _update_layout() -> void:
 		on = not FcUiTokens.touch_mode and size.x >= RAIL_MIN_WIDTH
 	_rail_on = on
 	_rail.visible = on
-	_tabs.visible = not on
+	_tab_row.visible = not on
+	var home: Node = _rail_box if on else _tab_row
+	if rail_footer.get_parent() != home:
+		if rail_footer.get_parent() != null:
+			rail_footer.get_parent().remove_child(rail_footer)
+		home.add_child(rail_footer)
+	rail_footer.vertical = on
 
 
 func _notification(what: int) -> void:

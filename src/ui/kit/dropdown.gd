@@ -16,7 +16,9 @@ func _init() -> void:
 	focus_mode = Control.FOCUS_ALL
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	fit_to_longest_item = false
-	item_selected.connect(func(i: int) -> void: chosen.emit(_values[i]))
+	# items added with the plain OptionButton.add_item (not set_items) have no stored value: they report their label (the New League form
+	# raised a script error on every change before this guard)
+	item_selected.connect(func(i: int) -> void: chosen.emit(_values[i] if i >= 0 and i < _values.size() else get_item_text(i)))
 
 
 ## Replaces the items and selects the one whose value is `current` (the first when none matches).

@@ -27,9 +27,10 @@ func _initialize() -> void:
 
 
 func _career_tab(index: int) -> void:
-	for n in _all():
-		if n is FcTabPages and _visible(n) and (n as FcTabPages).get_tab_count() == 4:
-			await _click_at((n as FcTabPages).tab_button(index).get_global_rect().get_center())
+	for n in _all():   # the hub's sections: Card, Season, Develop, Skills, Story (FcNavPages since D-079)
+		if n is FcNavPages and _visible(n) and (n as Node).name == "CareerSections":
+			var b: Button = (n as FcNavPages).tab_button(index)
+			await _click_at(b.get_global_rect().get_center())
 			return
 	_fail("no Career tabs on screen")
 

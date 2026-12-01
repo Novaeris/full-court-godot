@@ -4,6 +4,12 @@ extends RefCounted
 ## Moved out of FcApp unchanged in behaviour (Franchise Experience Overhaul M1, D-077); built from a FcOwnerContext like the other Owner tabs.
 
 
+## The asking salary as the offer box shows it: millions with two decimals, rounded UP, so the prefilled offer is never below what the
+## player asks (with 0.05 steps rounding to nearest, an ask of $2.02M became a $2.00M offer that was refused; found by the click tool).
+static func ask_in_millions(ask: int) -> float:
+	return ceilf(ask / 10000.0) / 100.0
+
+
 static func build(ctx: FcOwnerContext) -> Control:
 	var controller := ctx.controller
 	var w := controller.state.world
@@ -35,7 +41,7 @@ static func build(ctx: FcOwnerContext) -> Control:
 	var offer_salary := SpinBox.new()
 	offer_salary.min_value = 0.1
 	offer_salary.max_value = 100
-	offer_salary.step = 0.05
+	offer_salary.step = 0.01
 	offer_row.add_child(offer_salary)
 	offer_row.add_child(FcUiTables.label("  years"))
 	var offer_years := SpinBox.new()
@@ -45,7 +51,7 @@ static func build(ctx: FcOwnerContext) -> Control:
 	fa_table.row_selected.connect(func(id) -> void:
 		var row := fa_table.selected_row()
 		if not row.is_empty():
-			offer_salary.value = int(row["ask"]) / 1e6
+			offer_salary.value = ask_in_millions(int(row["ask"]))
 			offer_years.value = int(row["years"]))
 	offer_row.add_child(FcUiTables.button("Sign selected free agent", func():
 		if fa_table.selected_id == null:

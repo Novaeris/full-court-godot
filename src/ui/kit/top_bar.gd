@@ -4,6 +4,8 @@ extends PanelContainer
 ## in the middle and the screen's main actions on the right. It is the same bar in Owner, Career and Dynasty, so the player always
 ## finds "where am I" and "what can I do now" in the same place. Actions wrap onto a second line on a narrow window.
 
+const ACTIONS_MIN_WIDTH := 420
+
 var breadcrumb := FcBreadcrumb.new()
 var actions := HFlowContainer.new()
 var _status := Label.new()
@@ -29,6 +31,8 @@ func _init() -> void:
 	actions.name = "TopActions"
 	actions.alignment = FlowContainer.ALIGNMENT_END
 	actions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# wide enough for a row of buttons: on a narrow window the whole group moves below the breadcrumb instead of stacking one per line
+	actions.custom_minimum_size.x = ACTIONS_MIN_WIDTH
 	row.add_child(actions)
 	add_child(row)
 

@@ -154,3 +154,18 @@ func test_top_bar_holds_breadcrumb_status_and_actions() -> void:
 	assert_eq(bar.breadcrumb.path_text(), "Career > Maya Okoro")
 	bar.set_status("")
 	assert_true(not bar.find_child("Status", true, false).visible, "an empty status hides")
+
+
+func test_rail_footer_actions_stay_reachable_in_the_tab_layout() -> void:
+	var pages := FcNavPages.new()
+	host.add_child(pages)
+	pages.add_page(_label("a"), "A")
+	var save := FcButton.make("Save")
+	pages.rail_footer.add_child(save)
+	pages.nav_layout = "rail"
+	assert_true(pages.rail_footer.vertical, "a column under the rail")
+	assert_true(pages.find_child("Rail", true, false).is_ancestor_of(save))
+	pages.nav_layout = "tabs"
+	assert_true(not pages.rail_footer.vertical, "a row beside the tabs")
+	assert_true(not pages.find_child("Rail", true, false).is_ancestor_of(save), "moved out of the hidden rail")
+	assert_true(pages.rail_footer.get_parent().visible, "and its new place is shown")

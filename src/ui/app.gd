@@ -15,6 +15,11 @@ const CAP_CHOICES := [["Soft cap with hard limit (recommended)", "soft_cap_with_
 const ERA_CHOICES := [["Mid 2010s (default)", "mid_2010s"], ["Early 2010s: slower, mid-range", "early_2010s"], ["Late 2010s: fast, three-point heavy", "late_2010s"]]
 const GAMES_CHOICES := [["Short: about 40 games", 40], ["Medium: about 60 games", 60], ["Standard: about 80 games (default)", 80], ["Long: about 100 games", 100]]
 const TAB_NAMES := ["Overview", "Standings", "Schedule", "Roster", "Finances", "Staff", "Draft", "Market", "Trades", "Meeting", "History", "News", "League"]
+## Each Owner section's rail icon and group (D-079 E). Groups follow TAB_NAMES order, so each caption appears once.
+const OWNER_SECTIONS := {"Overview": ["house", "Franchise"], "Standings": ["list-ordered", "Franchise"], "Schedule": ["calendar-days", "Franchise"],
+	"Roster": ["users", "Franchise"], "Finances": ["wallet", "Business"], "Staff": ["briefcase", "Business"], "Draft": ["clipboard-list", "Transactions"],
+	"Market": ["shopping-cart", "Transactions"], "Trades": ["arrow-left-right", "Transactions"], "Meeting": ["landmark", "League"],
+	"History": ["history", "League"], "News": ["newspaper", "League"], "League": ["globe", "League"]}
 
 var controller: FcGameController
 ## The open Career Mode game (null in Owner Mode).
@@ -46,7 +51,7 @@ var _data := FcGenerationData.load_default()
 var _root: VBoxContainer
 var _content: Control
 var _pending_state: FcGameState
-var _tabs: FcTabPages
+var _tabs: FcNavPages
 ## The team the user is talking to in the Trades tab (0 = first other team).
 ## Set after the warning about expiring contracts; a second press starts the next season.
 var _confirm_next_season: bool = false
@@ -597,23 +602,35 @@ func show_career_hub() -> void:
 	var career_hint := hints.card("career_hub")
 	if career_hint != null:
 		body.add_child(career_hint)
-	var tabs := FcTabPages.new()
-	tabs.add_page(_career_card_tab(card), "Card")
-	tabs.add_page(_career_season_tab(), "Season")
-	tabs.add_page(_career_develop_tab(card, progress), "Develop")
-	tabs.add_page(_career_skills_tab(progress), "Skills")
-	tabs.add_page(_career_story_tab(), "Story")
-	tabs.custom_minimum_size.y = 380   # the tabs keep a usable height; the whole hub scrolls when the window is short
-	tabs.current_tab = clampi(_last_career_tab, 0, 4)
-	tabs.tab_changed.connect(func(i): _last_career_tab = i)
-	body.add_child(tabs)
-	body.add_child(FcUiTables.label("Career id %s. Saved to slot career_1; load it from the main menu." % card["profile_id"], 14))
-	var row := HBoxContainer.new()
-	row.add_child(FcUiTables.button("Save", func():
+	# the persistent navigation (D-079 E): the same top bar and section rail as Owner Mode, built lazily
+	var titles := ["Card", "Season", "Develop", "Skills", "Story"]
+	var top := FcTopBar.new().setup([["Career", _confirm_leave_to_menu], [str(card["name"])], [titles[clampi(_last_career_tab, 0, 4)]]],
+		"Level %d  ·  %s  ·  Age %d" % [int(progress["level"]), str(card["team"]), int(card["age"])])
+	top.add_action(FcButton.make("Save", FcButton.Variant.GHOST, func():
 		var r := career.save(saves)
-		_say("Saved." if r.is_ok() else "Save failed: " + r.message)))
-	row.add_child(FcUiTables.button("Main Menu", show_main_menu))
-	body.add_child(row)
+		_say("Saved." if r.is_ok() else "Save failed: " + r.message), "save"))
+	top.add_action(FcButton.make("Main Menu", FcButton.Variant.GHOST, show_main_menu, "log-out"))
+	box.add_child(top)
+	box.move_child(top, 0)
+	var tabs := FcNavPages.new()
+	tabs.name = "CareerSections"
+	var builders := [func() -> Control: return _career_card_tab(card), _career_season_tab, func() -> Control: return _career_develop_tab(card, progress),
+		func() -> Control: return _career_skills_tab(progress), _career_story_tab]
+	var icons := ["id-card", "calendar-days", "dumbbell", "sparkles", "book-open"]
+	for i in titles.size():
+		if titles[i] == "Season":   # the play section (next game, results, storylines) is built at once; the others when first opened
+			tabs.add_page(_career_season_tab(), titles[i], icons[i])
+		else:
+			tabs.add_lazy_page(titles[i], builders[i], icons[i])
+	tabs.custom_minimum_size.y = 380   # the sections keep a usable height; the whole hub scrolls when the window is short
+	tabs.current_tab = clampi(_last_career_tab, 0, 4)
+	tabs.tab_changed.connect(func(i: int) -> void:
+		_last_career_tab = i
+		top.breadcrumb.set_current(titles[i]))
+	body.add_child(tabs)
+	var id_note := FcUiTables.label("Career id %s. Saved to slot career_1; load it from the main menu." % card["profile_id"], FcUiTokens.TYPE_SMALL)
+	id_note.theme_type_variation = "MutedLabel"
+	body.add_child(id_note)
 	var hub_scroll := ScrollContainer.new()   # the hero, the hint, the tabs and the buttons scroll together in a short window
 	hub_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	hub_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -1186,8 +1203,7 @@ func _line_edit(grid: GridContainer, title: String, value: String) -> LineEdit:
 func _options(grid: GridContainer, title: String, items: Array) -> OptionButton:
 	grid.add_child(FcUiTables.label(title))
 	var o := FcDropdown.new()
-	for i in items:
-		o.add_item(str(i))
+	o.set_items(items.map(func(i) -> String: return str(i)))
 	grid.add_child(o)
 	return o
 
@@ -1490,55 +1506,79 @@ func show_dashboard() -> void:
 	var hero := FcTeamHeader.new().setup({"look": FcTeamLook.resolve(FcTeamLook.subject_for_team(controller.state.world, team)) if team != null else {},
 		"name": _team_name(controller.state.user_team_id), "eyebrow": "Franchise headquarters  ·  %s" % mode_text,
 		"subtitle": "Season %d-%02d  ·  %s  ·  %s" % [s.year, (s.year + 1) % 100, controller.state.current_date.to_iso(), phase_text], "pills": pills})
-	hero.custom_minimum_size.y = 120
+	hero.custom_minimum_size.y = 104
 	hero.name = "FranchiseHeader"
 	box.add_child(hero)
-	var info := FcUiTables.label("%s    Season %d-%02d    %s    Mode: %s" % [controller.state.current_date.to_iso(), s.year, (s.year + 1) % 100, phase_text, mode_text], FcUiTokens.TYPE_SMALL)
-	info.theme_type_variation = "MutedLabel"
-	box.add_child(info)
-	var actions := HFlowContainer.new()   # wraps onto a second line instead of forcing the window wider (Large text at 800 px, D6)
-	actions.add_theme_constant_override("h_separation", 6)
-	actions.add_theme_constant_override("v_separation", 6)
-	actions.name = "AdvanceBar"
-	match phase:
-		FcGameController.PHASE_REGULAR:
-			if controller.next_user_game() != null:
-				actions.add_child(FcButton.make("Game day", FcButton.Variant.PRIMARY, func() -> void: navigator.open("game", {"id": controller.next_user_game().id})))
-			actions.add_child(FcUiTables.button("Next Day", func(): on_advance(1)))
-			actions.add_child(FcUiTables.button("Next Week", func(): on_advance(7)))
-			actions.add_child(FcUiTables.button("Next Month", func(): run_with_loading("Playing a month of games...", func(): on_advance(30))))
-			actions.add_child(FcUiTables.button("To End of Regular Season", func(): run_with_loading("Simulating the regular season...", on_sim_regular)))
-		FcGameController.PHASE_PLAYOFFS:
-			actions.add_child(FcButton.make("Next Playoff Day", FcButton.Variant.PRIMARY, func(): on_advance(1)))
-			actions.add_child(FcUiTables.button("Play All Playoffs", func(): run_with_loading("Playing the playoffs...", on_sim_playoffs)))
-		FcGameController.PHASE_MEETING:
-			actions.add_child(FcButton.make("Close the meeting and count the votes", FcButton.Variant.PRIMARY, on_close_meeting))
-		FcGameController.PHASE_EXPANSION:
-			actions.add_child(FcButton.make("Run the expansion draft", FcButton.Variant.PRIMARY, on_run_expansion))
-		FcGameController.PHASE_DRAFT:
-			actions.add_child(FcButton.make("Let the staff finish the draft", FcButton.Variant.PRIMARY, func(): run_with_loading("Running the draft...", on_draft_auto)))
-		FcGameController.PHASE_OFFSEASON:
-			actions.add_child(FcButton.make("Finish Offseason and Start Next Season", FcButton.Variant.PRIMARY, func(): run_with_loading("Starting the next season...", on_next_season)))
-		_:
-			if controller.state.mode == FcGameState.MODE_OWNER:
-				actions.add_child(FcButton.make("Begin Offseason (draft, contracts, free agency)", FcButton.Variant.PRIMARY, on_next_season))
-			else:
-				actions.add_child(FcButton.make("Start Next Season (offseason)", FcButton.Variant.PRIMARY, on_next_season))
-	actions.add_child(FcButton.make("Calendar", FcButton.Variant.SECONDARY, func() -> void: navigator.open("calendar", {})))
-	actions.add_child(FcUiTables.button("Save", on_save))
+	# the persistent navigation (D-079 E): the top bar (where you are, the date and phase, the time controls) and the section rail
+	var top := FcTopBar.new().setup([["Owner", _confirm_leave_to_menu], [_team_name(controller.state.user_team_id)], [TAB_NAMES[clampi(_last_tab, 0, TAB_NAMES.size() - 1)]]],
+		"%s  ·  Season %d-%02d  ·  %s  ·  Mode: %s" % [controller.state.current_date.to_iso(), s.year, (s.year + 1) % 100, phase_text, mode_text])
+	top.actions.name = "AdvanceBar"
+	for action in _owner_time_actions(phase):
+		top.add_action(action)
+	box.add_child(top)
+	box.move_child(top, 0)
+	_tabs = FcNavPages.new()
+	_tabs.name = "OwnerSections"
+	var crest := FcUiTables.label("OWNER MODE", FcUiTokens.TYPE_MICRO)
+	crest.theme_type_variation = "CaptionLabel"
+	_tabs.rail_header.add_child(crest)
+	for item in [["Calendar", "calendar", func() -> void: navigator.open("calendar", {})], ["Save", "save", on_save]]:
+		_tabs.rail_footer.add_child(_rail_action(str(item[0]), str(item[1]), item[2]))
 	if controller.state.mode == FcGameState.MODE_OWNER:
-		actions.add_child(FcUiTables.button("Help", start_tutorial))
-	actions.add_child(FcUiTables.button("Main Menu", show_main_menu))
-	box.add_child(actions)
+		_tabs.rail_footer.add_child(_rail_action("Help", "circle-help", start_tutorial))
+	_tabs.rail_footer.add_child(_rail_action("Main Menu", "log-out", show_main_menu))
+	hero.reparent(_tabs.content_top)
 	if _tutorial_step >= 0 and _tutorial_step < tutorial_steps().size():
-		box.add_child(_tutorial_panel())
-	_tabs = FcTabPages.new()
+		_tabs.content_top.add_child(_tutorial_panel())
 	for name in TAB_NAMES:
-		var page := build_tab(name)
-		_tabs.add_page(page if page is ScrollContainer else _scrollable(page), name)   # a tall tab scrolls instead of running off a short window
+		var tab_name: String = name
+		_tabs.add_lazy_page(tab_name, func() -> Control:
+			var page := build_tab(tab_name)
+			return page if page is ScrollContainer else _scrollable(page),   # a tall section scrolls instead of running off a short window
+			str(OWNER_SECTIONS[tab_name][0]), str(OWNER_SECTIONS[tab_name][1]))
 	box.add_child(_tabs)
 	_tabs.current_tab = clampi(_last_tab, 0, TAB_NAMES.size() - 1)
-	_tabs.tab_changed.connect(func(i): _last_tab = i)
+	_tabs.tab_changed.connect(func(i: int) -> void:
+		_last_tab = i
+		top.breadcrumb.set_current(TAB_NAMES[i]))
+
+
+## The time controls of the Owner top bar for the current phase: the main action of the phase is the gold one, at the right end.
+func _owner_time_actions(phase: String) -> Array[Control]:
+	var out: Array[Control] = []
+	match phase:
+		FcGameController.PHASE_REGULAR:
+			out.append(FcButton.make("Next Day", FcButton.Variant.GHOST, func(): on_advance(1)))
+			out.append(FcButton.make("Next Week", FcButton.Variant.GHOST, func(): on_advance(7)))
+			out.append(FcButton.make("Next Month", FcButton.Variant.GHOST, func(): run_with_loading("Playing a month of games...", func(): on_advance(30))))
+			out.append(FcButton.make("To End of Regular Season", FcButton.Variant.GHOST, func(): run_with_loading("Simulating the regular season...", on_sim_regular)))
+			if controller.next_user_game() != null:
+				out.append(FcButton.make("Game day", FcButton.Variant.PRIMARY, func() -> void: navigator.open("game", {"id": controller.next_user_game().id}), "play"))
+		FcGameController.PHASE_PLAYOFFS:
+			out.append(FcButton.make("Play All Playoffs", FcButton.Variant.GHOST, func(): run_with_loading("Playing the playoffs...", on_sim_playoffs)))
+			out.append(FcButton.make("Next Playoff Day", FcButton.Variant.PRIMARY, func(): on_advance(1), "play"))
+		FcGameController.PHASE_MEETING:
+			out.append(FcButton.make("Close the meeting and count the votes", FcButton.Variant.PRIMARY, on_close_meeting))
+		FcGameController.PHASE_EXPANSION:
+			out.append(FcButton.make("Run the expansion draft", FcButton.Variant.PRIMARY, on_run_expansion))
+		FcGameController.PHASE_DRAFT:
+			out.append(FcButton.make("Let the staff finish the draft", FcButton.Variant.PRIMARY, func(): run_with_loading("Running the draft...", on_draft_auto)))
+		FcGameController.PHASE_OFFSEASON:
+			out.append(FcButton.make("Finish Offseason and Start Next Season", FcButton.Variant.PRIMARY, func(): run_with_loading("Starting the next season...", on_next_season)))
+		_:
+			if controller.state.mode == FcGameState.MODE_OWNER:
+				out.append(FcButton.make("Begin Offseason (draft, contracts, free agency)", FcButton.Variant.PRIMARY, on_next_season))
+			else:
+				out.append(FcButton.make("Start Next Season (offseason)", FcButton.Variant.PRIMARY, on_next_season))
+	return out
+
+
+## A quiet full-width button for the bottom of a section rail (Calendar, Save, Help, Main Menu).
+func _rail_action(label: String, icon: String, on_press: Callable) -> FcButton:
+	var b := FcButton.make(label, FcButton.Variant.GHOST, on_press, icon)
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return b
 
 
 func on_advance(days: int) -> void:

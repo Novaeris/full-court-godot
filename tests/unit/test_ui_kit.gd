@@ -127,6 +127,18 @@ func test_dropdown_returns_values_and_shows_errors() -> void:
 	assert_eq(dd.theme_type_variation, "")
 
 
+## Regression (D-079 U2): the New League form fills its dropdowns with the plain add_item; picking an item raised an out-of-bounds script
+## error because no value was stored for it. Such items now report their label.
+func test_dropdown_items_added_without_values_report_their_label() -> void:
+	var dd := FcDropdown.new()
+	dd.chosen.connect(func(v) -> void: got.append(v))
+	host.add_child(dd)
+	dd.add_item("12 teams")
+	dd.add_item("30 teams")
+	dd.item_selected.emit(1)
+	assert_eq(got, ["30 teams"], "the label, and no script error")
+
+
 func test_toggle_reports_changes() -> void:
 	var t := FcToggle.make("Sound", true, func(on: bool) -> void: got.append(on))
 	host.add_child(t)

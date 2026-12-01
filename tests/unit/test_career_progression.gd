@@ -287,10 +287,10 @@ func test_the_hub_has_card_develop_and_skills_tabs_that_work() -> void:
 	assert_true("Development points" in text and "Skill points" in text and "Level 1" in text)
 	var names: Array = []
 	var stack: Array = [app]
-	var tabs: FcTabPages = null
+	var tabs: Variant = null   # the hub's sections (FcNavPages since D-079 E; same reading API as FcTabPages)
 	while not stack.is_empty():
 		var n: Node = stack.pop_back()
-		if n is FcTabPages:
+		if n is FcNavPages:
 			tabs = n
 		stack.append_array(n.get_children())
 	assert_true(tabs != null)
