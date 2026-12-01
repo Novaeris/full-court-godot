@@ -55,6 +55,7 @@ func build() -> void:
 	_section_portraits()
 	_section_broadcast()
 	_section_franchise()
+	_section_navigation()
 	_section_season()
 	_section_motion()
 
@@ -546,6 +547,24 @@ func _section_franchise() -> void:
 	var kpi := FcKpiStrip.new()
 	kpi.set_items([{"label": "Cash", "value": "$42.1M", "delta": "-1.2M"}, {"label": "Payroll", "value": "$118M"}, {"label": "Record", "value": "31-12", "delta": "+3"}, {"label": "Attendance", "value": "96%"}])
 	s.add_child(kpi)
+
+
+## The persistent navigation of the UI/UX overhaul (D-079 E): the top bar with its breadcrumb and the side rail of a mode's sections.
+func _section_navigation() -> void:
+	var s := _section("Navigation", "Top bar (breadcrumb, status, actions) and the section rail. The rail turns into tabs below 980 px or on touch. SAMPLE pages.")
+	var bar := FcTopBar.new().setup([["Owner", func() -> void: pass], ["Harbor Kings"], ["Finances"]], "2026-11-19  ·  Season 2026-27  ·  Regular season")
+	bar.add_action(FcButton.make("Next Day", FcButton.Variant.GHOST))
+	bar.add_action(FcButton.make("Game day", FcButton.Variant.PRIMARY, Callable(), "play"))
+	s.add_child(bar)
+	var pages := FcNavPages.new()
+	pages.nav_layout = "rail"
+	pages.custom_minimum_size = Vector2(0, 360)
+	for item in [["Headquarters", "house", "Franchise"], ["Calendar", "calendar", "Franchise"], ["Roster", "users", "Team"], ["Trades", "arrow-left-right", "Team"],
+			["Finances", "wallet", "Business"], ["Staff", "briefcase", "Business"]]:
+		var label := FcUiTables.label("SAMPLE page: %s" % item[0])
+		pages.add_page(label, str(item[0]), str(item[1]), str(item[2]))
+	pages.current_tab = 4
+	s.add_child(pages)
 
 
 ## The Franchise Experience set (D-077): every value below is a SAMPLE made up for this page.

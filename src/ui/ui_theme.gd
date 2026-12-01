@@ -3,9 +3,11 @@ extends RefCounted
 ## The look of the game in one place: builds the Godot Theme from the design tokens (FcUiTokens), the fonts (FcUiFonts) and a mode
 ## skin (FcModeSkin). Screens never set colours themselves except through this class and the tokens.
 ## Besides the stock controls it defines theme type-variations that the kit uses (set `theme_type_variation`):
-##   Button:      PrimaryButton, DangerButton, GhostButton, IconButton, TabButton, ChipButton, SegmentButton
-##   Label:       HeadingLabel (display font, gold), DisplayLabel (big numbers), NumericLabel (tabular), MutedLabel, CaptionLabel
-##   Panel:       RaisedPanel, FlatPanel, ModalPanel, ToastPanel, KpiPanel, LetterheadPanel, LowerThirdPanel, ScorePanel, ChipPanel
+##   Button:      PrimaryButton, DangerButton, GhostButton, IconButton, TabButton, ChipButton, SegmentButton, RailButton, CrumbButton
+##   Label:       HeadingLabel (display font, white since D-079), DisplayLabel (big numbers), NumericLabel (tabular), MutedLabel, CaptionLabel,
+##                CrumbCurrentLabel
+##   Panel:       RaisedPanel, FlatPanel, ModalPanel, ToastPanel, KpiPanel, LetterheadPanel, LowerThirdPanel, ScorePanel, ChipPanel, RailPanel,
+##                TopBarPanel, HeroPanel
 ##   LineEdit:    ErrorLineEdit;  OptionButton: ErrorOption;  ProgressBar: SuccessProgress, DangerProgress, GoldProgress
 
 # The constants below keep the names older screens use; their values come from the tokens.
@@ -16,8 +18,9 @@ const BORDER := FcUiTokens.BORDER
 const TEXT := FcUiTokens.TEXT
 const TEXT_MUTED := FcUiTokens.TEXT_MUTED
 const ACCENT := FcUiTokens.PRIMARY
-const ACCENT_SOFT := Color(0.9608, 0.549, 0.1608, 0.22)
-const HEADING := FcUiTokens.GOLD
+const ACCENT_SOFT := Color(FcUiTokens.PRIMARY, 0.2)
+## Panel and section titles: white display type with an accent bar beside them (D-079 D); gold is kept for the one featured value.
+const HEADING := FcUiTokens.TEXT
 const GOOD := FcUiTokens.SUCCESS
 const BAD := FcUiTokens.DANGER
 
@@ -92,6 +95,11 @@ static func _labels(t: Theme) -> void:
 	var caption := FcUiFonts.body(600)
 	if caption != null:
 		t.set_font("font", "CaptionLabel", caption)
+	# the current step of a breadcrumb (D-079 E): strong white display type
+	t.set_type_variation("CrumbCurrentLabel", "Label")
+	t.set_color("font_color", "CrumbCurrentLabel", TEXT)
+	if heading != null:
+		t.set_font("font", "CrumbCurrentLabel", heading)
 
 
 static func _buttons(t: Theme, pad_x: int, pad_y: int) -> void:
@@ -111,7 +119,7 @@ static func _buttons(t: Theme, pad_x: int, pad_y: int) -> void:
 	t.set_constant("icon_max_width", "OptionButton", 20)
 	for control in ["Button", "OptionButton"]:
 		t.set_stylebox("normal", control, _box(SURFACE_RAISED, BORDER, 1, pad_x, pad_y))
-		t.set_stylebox("hover", control, _box(SURFACE_RAISED.lightened(0.1), accent, 1, pad_x, pad_y))
+		t.set_stylebox("hover", control, _box(FcUiTokens.SURFACE_HIGH, accent, 1, pad_x, pad_y))
 		t.set_stylebox("pressed", control, _box(accent.darkened(0.45), accent, 1, pad_x, pad_y))
 		t.set_stylebox("hover_pressed", control, _box(accent.darkened(0.35), accent, 1, pad_x, pad_y))
 		t.set_stylebox("disabled", control, _box(SURFACE, BORDER, 1, pad_x, pad_y))
@@ -144,6 +152,7 @@ static func _buttons(t: Theme, pad_x: int, pad_y: int) -> void:
 	t.set_stylebox("pressed", "TabButton", tab_open)
 	t.set_stylebox("hover_pressed", "TabButton", tab_open)
 	t.set_color("font_color", "TabButton", TEXT_MUTED)
+	_rail_and_crumbs(t)
 	# the bottom navigation bar (mobile): icon over label, the open item in the accent colour with a bar on top
 	t.set_type_variation("NavButton", "Button")
 	var nav_rest := _box(FcUiTokens.TRANSPARENT, FcUiTokens.TRANSPARENT, 0, 4, 6, 0)
@@ -171,6 +180,38 @@ static func _buttons(t: Theme, pad_x: int, pad_y: int) -> void:
 		t.set_stylebox("disabled", variation, _box(SURFACE, BORDER, 1, 12, 4, radius))
 		t.set_color("font_pressed_color", variation, FcUiContrast.readable_on(accent))
 		t.set_color("font_hover_pressed_color", variation, FcUiContrast.readable_on(accent))
+
+
+## The side rail of a mode's sections (FcNavPages) and the breadcrumb links (D-079 E). A rail item is quiet until hovered; the open one
+## has a raised fill, a bar of the accent colour on its left edge and an accent icon.
+static func _rail_and_crumbs(t: Theme) -> void:
+	t.set_type_variation("RailButton", "Button")
+	var rest := _box(FcUiTokens.TRANSPARENT, FcUiTokens.TRANSPARENT, 0, 12, 6)
+	var over := _box(SURFACE_RAISED, FcUiTokens.TRANSPARENT, 0, 12, 6)
+	var open := _box(FcUiTokens.SURFACE_HIGH, accent, 0, 12, 6)
+	open.border_width_left = 3
+	for state in ["normal", "disabled"]:
+		t.set_stylebox(state, "RailButton", rest)
+	t.set_stylebox("hover", "RailButton", over)
+	t.set_stylebox("pressed", "RailButton", open)
+	t.set_stylebox("hover_pressed", "RailButton", open)
+	t.set_color("font_color", "RailButton", TEXT_MUTED)
+	t.set_color("icon_normal_color", "RailButton", TEXT_MUTED)
+	t.set_color("font_hover_color", "RailButton", TEXT)
+	t.set_color("icon_hover_color", "RailButton", TEXT)
+	for color_name in ["font_pressed_color", "font_hover_pressed_color"]:
+		t.set_color(color_name, "RailButton", Color.WHITE)
+	for color_name in ["icon_pressed_color", "icon_hover_pressed_color"]:
+		t.set_color(color_name, "RailButton", accent)
+	t.set_constant("h_separation", "RailButton", 10)
+	t.set_constant("icon_max_width", "RailButton", 18)
+	t.set_type_variation("CrumbButton", "Button")
+	var plain := _box(FcUiTokens.TRANSPARENT, FcUiTokens.TRANSPARENT, 0, 2, 2)
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		t.set_stylebox(state, "CrumbButton", plain)
+	t.set_color("font_color", "CrumbButton", TEXT_MUTED)
+	t.set_color("font_hover_color", "CrumbButton", accent)
+	t.set_font_size("font_size", "CrumbButton", FcUiTokens.fs(FcUiTokens.TYPE_SMALL))
 
 
 static func _solid(t: Theme, variation: String, fill: Color, pad_x: int, pad_y: int) -> void:
@@ -214,6 +255,20 @@ static func _panels(t: Theme, density: float) -> void:
 	nav_bar.border_width_top = 1
 	t.set_type_variation("NavBarPanel", "PanelContainer")
 	t.set_stylebox("panel", "NavBarPanel", nav_bar)
+	var rail := _box(Color(SURFACE, 0.92), BORDER, 1, 8, 12, FcUiTokens.RADIUS_PANEL)
+	t.set_type_variation("RailPanel", "PanelContainer")
+	t.set_stylebox("panel", "RailPanel", rail)
+	var top_bar := _box(Color(SURFACE, 0.94), BORDER, 1, 16, 8, FcUiTokens.RADIUS_PANEL)
+	top_bar.border_width_bottom = 2
+	top_bar.border_color = BORDER
+	t.set_type_variation("TopBarPanel", "PanelContainer")
+	t.set_stylebox("panel", "TopBarPanel", top_bar)
+	# a dashboard hero (Career and Dynasty): raised, an accent edge along the top, a deeper shadow
+	var hero := FcUiTokens.elevate(_box(SURFACE_RAISED, BORDER, 1, 20, 16, FcUiTokens.RADIUS_PANEL), 2)
+	hero.border_width_top = 3
+	hero.border_color = accent
+	t.set_type_variation("HeroPanel", "PanelContainer")
+	t.set_stylebox("panel", "HeroPanel", hero)
 	t.set_type_variation("ScorePanel", "PanelContainer")
 	t.set_stylebox("panel", "ScorePanel", FcUiTokens.elevate(_box(FcUiTokens.BG, BORDER, 1, 12, 6, 8), 1))
 

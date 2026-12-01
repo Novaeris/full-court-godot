@@ -36,12 +36,30 @@ func set_accent(color: Color) -> void:
 	add_theme_stylebox_override("panel", box)
 
 
+## The title row: a short bar in the skin's accent colour beside white display type (D-079 D), so titles organise a screen without
+## every panel shouting in gold.
 func set_title(title_text: String) -> void:
 	if _title == null:
+		var row := HBoxContainer.new()
+		row.name = "TitleRow"
+		row.add_theme_constant_override("separation", FcUiTokens.SPACE_2)
+		var bar := ColorRect.new()
+		bar.name = "AccentBar"
+		bar.color = FcUiTheme.accent
+		bar.custom_minimum_size = Vector2(3, 0)
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(bar)
 		_title = FcUiTables.label(title_text, FcUiTokens.TYPE_H3, true)
-		body.add_child(_title)
-		body.move_child(_title, 0)
+		_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(_title)
+		body.add_child(row)
+		body.move_child(row, 0)
 	_title.text = title_text
+
+
+## The title text ("" when the panel has none).
+func title_text() -> String:
+	return _title.text if _title != null else ""
 
 
 ## Adds a child to the body and returns it (so it can be chained).

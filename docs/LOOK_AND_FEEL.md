@@ -7,7 +7,7 @@
 Status 2026-11-17. The founder has not yet sent references, so Claude chose a default and made it easy to change.
 
 ## What exists now (desktop, M4 first pass)
-- One central style: `src/ui/ui_theme.gd` (`FcUiTheme`). Dark navy surfaces, a basketball-orange accent for the open tab, focus rings and selected table rows, a warm gold for headings, green and red reserved for good and bad numbers, rounded corners, calm spacing.
+- One central style: `src/ui/ui_theme.gd` (`FcUiTheme`). Charcoal surfaces and a basketball-gold accent for the open tab, focus rings and selected rows (D-079, was navy and orange), white display headings with a short accent bar, green and red reserved for good and bad numbers, rounded corners, calm spacing.
 - Three text sizes (Small 13, Normal 15, Large 18) in the main menu; the choice is remembered.
 - A first-time tutorial and a Help button (`docs/ARCHITECTURE.md`, "First-time tutorial").
 - Screenshots: `./tools/screenshot.ps1 screen=Finances out=shot.png` shows any screen (opens a window briefly).
@@ -18,7 +18,7 @@ Status 2026-11-17. The founder has not yet sent references, so Claude chose a de
 ## Needed from the founder (one answer each is enough)
 1. **Two or three reference images or games** whose look you like (screenshots are best). For a management game, think of the density of the screens (spreadsheet-like or card-like) and the mood (serious and premium, or bright and sporty).
 2. **Mood in three words** (for example "premium, modern, calm").
-3. **Colours:** keep navy and orange, or give a main colour. Team colours per franchise are a separate, later feature (generated from the city).
+3. **Colours:** charcoal and basketball gold since D-079 (navy and orange before), or give a main colour. Team colours per franchise are a separate, later feature (generated from the city).
 4. **Font:** keep Godot's default (readable, free) or name a font whose license allows games (an open-license font such as Inter, Roboto or Montserrat all work).
 5. **Logo/icon:** the game's name artwork for the window, the exe icon and the store.
 

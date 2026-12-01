@@ -1,40 +1,44 @@
 class_name FcUiTokens
 extends RefCounted
-## The design tokens of Full Court ("Hardwood Night"): every colour, size, spacing step, radius and duration the UI uses.
+## The design tokens of Full Court ("Hardwood Night", charcoal and basketball gold since D-079): every colour, size, spacing step, radius and duration the UI uses.
 ## Screens and components take values from here (through FcUiTheme or directly), never from literals, so the look can be
 ## changed in one place and checked by tests (contrast, the style lint). See docs/UI_POLISH_PLAN.md, section 3.
 
 # --- colours -------------------------------------------------------------------------------------------------------
-const BG := Color("0B1020")
-const SURFACE := Color("111A2E")
-## "Court Slate".
-const SURFACE_RAISED := Color("17233D")
+## Charcoal (D-079: was navy 0B1020).
+const BG := Color("0D0F13")
+const SURFACE := Color("15181E")
+## "Court Slate" (raised panels).
+const SURFACE_RAISED := Color("1C2028")
 ## "Elevated Surface": the third step (popovers, selected rows, hover fills). Added by the Visual Identity milestone (D-057).
-const SURFACE_HIGH := Color("202F4D")
-const BORDER := Color("2A3856")
-## "Court Orange" (was F58C29). All of PRIMARY, INFO and GOLD pass 4.5:1 on BG, SURFACE, SURFACE_RAISED and SURFACE_HIGH (D-057).
-const PRIMARY := Color("FF8A24")
+const SURFACE_HIGH := Color("262B35")
+const BORDER := Color("323845")
+## "Basketball Gold" (D-079: was court orange FF8A24), between the logo orange and championship gold. All of PRIMARY, INFO and GOLD pass
+## 4.5:1 on BG, SURFACE, SURFACE_RAISED and SURFACE_HIGH (tested).
+const PRIMARY := Color("F5A833")
 ## The deeper orange of the Full Court logo's underline: for gradients and glows, not for text.
-const PRIMARY_DEEP := Color("E65300")
+const PRIMARY_DEEP := Color("D9771A")
 ## "Electric Blue" (was 3DA5FF).
-const INFO := Color("39A9FF")
+const INFO := Color("4AAEFF")
 ## Lightened from #6C8EBF to reach 4.5:1 on SURFACE_HIGH.
-const STEEL := Color("7C9DCB")
+const STEEL := Color("8EA2C0")
 ## "Championship Gold" (was FFC857).
-const GOLD := Color("FFB547")
+const GOLD := Color("FFCB57")
 const SUCCESS := Color("3DD68C")
 const WARNING := Color("F5B93A")
 ## Lightened (was #F2605D) so it reaches 4.5:1 as text on every surface including SURFACE_HIGH (the contrast test enforces this).
 const DANGER := Color("F5726F")
-const TEXT := Color("EAF0FA")
-const TEXT_MUTED := Color("9AA8C2")
-const TEXT_DISABLED := Color("6A7791")
+const TEXT := Color("EEF0F4")
+const TEXT_MUTED := Color("A1A8B5")
+const TEXT_DISABLED := Color("6E7582")
 ## Categorical chart colours (stacked bars, legends). Each is at least 3:1 on every surface (a test enforces it), and charts never rely on
 ## colour alone: every segment also has a text label and value.
-const CHART := [Color("39A9FF"), Color("FF8A24"), Color("3DD68C"), Color("FFB547"), Color("B273F5"), Color("4CC3D9"), Color("F5726F"), Color("7C9DCB"), Color("D6A3E8"), Color("9AA8C2"), Color("A3E635"), Color("F472B6")]
+const CHART := [Color("4AAEFF"), Color("FF8A24"), Color("3DD68C"), Color("FFCB57"), Color("B273F5"), Color("4CC3D9"), Color("F5726F"), Color("8EA2C0"), Color("D6A3E8"), Color("9AA8C2"), Color("A3E635"), Color("F472B6")]
 ## The dim layer behind a modal (translucent, so it is not a text colour).
-const SCRIM := Color(0.02, 0.03, 0.07, 0.72)
+const SCRIM := Color(0.02, 0.02, 0.03, 0.74)
 const TRANSPARENT := Color(0, 0, 0, 0)
+## How much a hovered or focused button brightens (a modulate above 1, FcMotion.hover).
+const HOVER_TINT := Color(1.1, 1.1, 1.1, 1.0)
 
 # --- type ----------------------------------------------------------------------------------------------------------
 const TYPE_DISPLAY_XL := 40

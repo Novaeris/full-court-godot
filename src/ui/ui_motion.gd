@@ -90,6 +90,22 @@ static func press(node: Control) -> Tween:
 	return tw
 
 
+## The hover and focus glow of a button (D-079 G): the control brightens a little over DUR_FAST when the pointer or the controller
+## focus arrives and settles back when it leaves, so hover feels animated rather than an instant swap. A disabled button stays still.
+static func hover(node: CanvasItem, on: bool) -> void:
+	if not is_instance_valid(node):
+		return
+	if on and node is BaseButton and (node as BaseButton).disabled:
+		on = false
+	var target := FcUiTokens.HOVER_TINT if on else Color.WHITE
+	var previous: Variant = node.get_meta("_fc_hover_tween") if node.has_meta("_fc_hover_tween") else null
+	if previous is Tween and (previous as Tween).is_valid():
+		(previous as Tween).kill()
+	var tw := _tween_to(node, "self_modulate", target, duration(FcUiTokens.DUR_FAST))
+	if tw != null:
+		node.set_meta("_fc_hover_tween", tw)
+
+
 ## Animates any property to a value (jumps there when reduced).
 static func tween_property(node: Node, property: String, to: Variant, seconds: float = FcUiTokens.DUR_BASE) -> Tween:
 	return _tween_to(node, property, to, duration(seconds))

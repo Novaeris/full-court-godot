@@ -125,6 +125,10 @@ class _Backdrop extends Control:
 
 	func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), FcUiTokens.BG)
+		# a soft charcoal light from the top on every screen (D-079 C): depth without a picture
+		var lit := Color(FcUiTokens.SURFACE_HIGH, 0.55)
+		var h := minf(size.y, 520.0)
+		draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), Vector2(size.x, h), Vector2(0, h)]), PackedColorArray([lit, lit, Color(lit, 0.0), Color(lit, 0.0)]))
 		match style:
 			"grid":
 				var line := Color(FcUiTokens.BORDER, 0.28)

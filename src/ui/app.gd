@@ -196,6 +196,13 @@ func _exit_tree() -> void:
 func _on_node_added(node: Node) -> void:
 	if node is BaseButton and not node.has_meta("silent") and not (node as BaseButton).pressed.is_connected(_on_any_button):
 		(node as BaseButton).pressed.connect(_on_any_button)
+	if node is Button and not node.has_meta("_fc_hover"):   # every button glows softly on hover and controller focus (D-079 G)
+		var b := node as Button
+		b.set_meta("_fc_hover", true)
+		b.mouse_entered.connect(FcMotion.hover.bind(b, true))
+		b.mouse_exited.connect(FcMotion.hover.bind(b, false))
+		b.focus_entered.connect(FcMotion.hover.bind(b, true))
+		b.focus_exited.connect(FcMotion.hover.bind(b, false))
 
 
 func _on_any_button() -> void:
