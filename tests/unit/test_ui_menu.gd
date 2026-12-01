@@ -212,3 +212,60 @@ func test_the_startup_logos_preference_defaults_on_and_is_remembered() -> void:
 	again.load_file()
 	assert_true(not again.show_splash, "the choice is remembered")
 	DirAccess.remove_absolute(path)
+
+
+# --- the D-079 menu: news, recent activity, focus -------------------------------------------------------------------
+
+func test_news_comes_from_the_data_file_and_is_true_to_its_shape() -> void:
+	var items := FcMainMenu.load_news()
+	assert_true(not items.is_empty(), "the shipped news file has items")
+	for item in items:
+		assert_true(str(item["title"]) != "" and str(item.get("date", "")).length() == 10, "each item has a title and a YYYY-MM-DD date")
+	var box := VBoxContainer.new()
+	var result := FcMainMenu.build(box, [], _actions([]))
+	assert_eq(result["news_items"], mini(items.size(), FcMainMenu.NEWS_LIMIT), "the newest few are shown")
+	assert_true(box.find_child("NewsPanel", true, false) != null)
+	box.free()
+
+
+func test_an_empty_news_list_says_so_instead_of_an_empty_panel() -> void:
+	var box := VBoxContainer.new()
+	var result := FcMainMenu.build(box, [], _actions([]), {"news": []})
+	assert_eq(result["news_items"], 0)
+	var text := ""
+	for l in box.find_child("NewsPanel", true, false).find_children("*", "Label", true, false):
+		text += (l as Label).text
+	assert_true("No news" in text)
+	box.free()
+
+
+func test_recent_activity_lists_the_newest_saves_from_their_metadata() -> void:
+	var box := VBoxContainer.new()
+	var slots := [_meta("a", "Newest"), _meta("b", "Second", "career"), _meta("c", "Third", "dynasty"), _meta("d", "Fourth"), _meta("e", "Fifth")]
+	var result := FcMainMenu.build(box, slots, _actions([]))
+	assert_eq(result["recent_items"], FcMainMenu.RECENT_LIMIT, "at most the newest four")
+	var labels: Array = []
+	for l in box.find_child("RecentPanel", true, false).find_children("*", "Label", true, false):
+		labels.append((l as Label).text)
+	assert_true("Newest" in labels and not "Fifth" in labels)
+	assert_true("Saved 2026-11-21 18:16" in labels, "when it was saved, from the metadata")
+	box.free()
+
+
+func test_focus_starts_on_continue_or_on_the_first_mode() -> void:
+	var box := VBoxContainer.new()
+	var with_save := FcMainMenu.build(box, [_meta("a", "One")], _actions([]))
+	assert_eq(FcMainMenu.first_focus(with_save), with_save["continue_button"])
+	box.free()
+	box = VBoxContainer.new()
+	var fresh := FcMainMenu.build(box, [], _actions([]))
+	assert_eq(FcMainMenu.first_focus(fresh), (fresh["mode_cards"][0] as FcModeCard).button, "Owner Mode's button")
+	box.free()
+
+
+func test_the_continue_hero_shows_the_mode_picture_of_the_save() -> void:
+	var box := VBoxContainer.new()
+	FcMainMenu.build(box, [_meta("a", "One", "career")], _actions([]))
+	var art := box.find_child("ContinueArt", true, false) as FcModeArt
+	assert_true(art != null and art.kind == "career")
+	box.free()

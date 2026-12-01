@@ -29,6 +29,7 @@ func _build(shape: Vector2, with_saves: bool = true) -> Dictionary:
 	host.size = shape
 	var frame := Control.new()   # a plain frame of exactly the window shape (FcScreenHost always fills the whole test window)
 	frame.size = shape
+	frame.theme = FcUiTheme.build(1)   # the menu is always shown with the game's theme (fonts change the widths)
 	host.add_child(frame)
 	var box := VBoxContainer.new()
 	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

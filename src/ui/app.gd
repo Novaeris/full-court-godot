@@ -393,6 +393,10 @@ func show_main_menu() -> void:
 		actions["gallery"] = show_gallery
 	var compact := FcUiTokens.touch_mode or (size.x > 0.0 and size.x < 700.0)
 	_menu = FcMainMenu.build(box, slots, actions, {"compact": compact, "content_warning": content.report.summary() if content != null and content.report.is_degraded() else ""})
+	# keyboard and controller players start on Continue (or Owner Mode): Enter or the A button plays at once (D-079 F)
+	var first := FcMainMenu.first_focus(_menu)
+	if first != null and not FcUiTokens.touch_mode and is_inside_tree():
+		first.call_deferred("grab_focus")
 
 
 ## Makes `slot_id` the chosen save (the one Load, Delete and the cards act on).

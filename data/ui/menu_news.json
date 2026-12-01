@@ -1,0 +1,10 @@
+{
+	"_comment": "News and updates on the main menu (D-079 F). Local text shipped with the game: no network. Newest first. Each item: date (YYYY-MM-DD), tag (Update, Owner, Career, Dynasty), title, body (one or two sentences). Keep it true to what is in the build.",
+	"items": [
+		{"date": "2026-12-01", "tag": "Update", "title": "A new look across the game", "body": "Charcoal and gold, a section rail in Owner and Career, a top bar that always shows where you are, and softer motion everywhere."},
+		{"date": "2026-11-30", "tag": "Update", "title": "Illustrated player portraits", "body": "A stylised sports-card portrait style for generated players, available beside the classic figure."},
+		{"date": "2026-11-30", "tag": "Owner", "title": "The season calendar", "body": "See the whole league month by month, with your games, results and key dates in one place."},
+		{"date": "2026-11-26", "tag": "Owner", "title": "Game Center and player pages", "body": "Preview, play, simulate or replay any game, and open a full page for every player with game logs and shooting splits."},
+		{"date": "2026-11-26", "tag": "Owner", "title": "Franchise headquarters", "body": "Your record, the next matchup, team leaders, objectives and the business at a glance when you open your franchise."}
+	]
+}
