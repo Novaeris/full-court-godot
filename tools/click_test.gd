@@ -294,10 +294,7 @@ func _reveal(control: Control) -> void:
 
 func _click_tab(name: String) -> void:
 	var button: Button = _app._tabs.tab_button(FcApp.TAB_NAMES.find(name))
-	var scroller := button.get_parent().get_parent() as ScrollContainer
-	if scroller != null:
-		scroller.ensure_control_visible(button)
-		await _frames(2)
+	await _reveal(button)   # the rail (or the tab bar) scrolls when the sections do not fit, as a player would scroll it
 	await _click_at(button.get_global_rect().get_center())
 
 

@@ -10,8 +10,8 @@ Every other document points here instead of repeating numbers. These come only f
 
 | Kind | What it is | Last result | How to run |
 |---|---|---|---|
-| Unit | `tests/unit/test_*.gd`, headless, fixed seeds | **1,694 passed, 0 failed** (2026-11-30: all 3D removed, D-078, then the opt-in illustrated portrait style, `test_player_illustrated` 7) | `./tools/run_tests.ps1` |
-| Live | `tests/live/test_live_*.gd`, real scene tree, awaits frames | **226 passed, 0 failed** (2026-11-30: 3D live tests deleted, D-078; `test_live_player_illustrated` 3 added) | `./tools/run_live_tests.ps1` |
+| Unit | `tests/unit/test_*.gd`, headless, fixed seeds | **1,725 passed, 0 failed** (2026-12-01: UI/UX overhaul D-079 U1-U8: `test_ui_navigation` 17, `test_ui_owner_business` 5, Career dashboard tests rewritten in `test_ui_career_hub` 7, new menu, dropdown and lazy-dashboard tests) | `./tools/run_tests.ps1` |
+| Live | `tests/live/test_live_*.gd`, real scene tree, awaits frames | **230 passed, 0 failed** (2026-12-01: `test_live_keyboard_navigation` 4 added, D-079 U9) | `./tools/run_live_tests.ps1` |
 | Creator Studio smoke | separate project, `creator_studio/tools/studio_smoke.gd` | **PASS** (run `--import --quit` on `creator_studio` first after adding new game class files, or the smoke test can hang on a stale cache) | `godot_console --headless --path creator_studio --script res://tools/studio_smoke.gd` |
 | Simulation and stress | `simulate_games`, `economy_check`, `owner_stress`, `ui_playthrough`, `career_balance` and similar tools in `tools/` | **Not re-run in Phase 1** (nothing in the simulation changed). Results are in `STABILITY_REPORT.md` and `RELEASE_READINESS.md` as historical records with their own dates. | `tools/*.ps1` |
 | Manual validation | founder playtests, Android device checklist, screenshot review | **Not automated.** Outstanding items are in `DEVICE_VALIDATION.md` and `RELEASE_READINESS.md` section 3 to 4. | by hand |

@@ -36,6 +36,8 @@ var content_top := VBoxContainer.new()
 var _tabs := FcTabBar.new()
 var _tab_row := HBoxContainer.new()
 var _rail_box := VBoxContainer.new()
+## The rail's outer column: the scrolling items above, the footer pinned below them (so Save and Main Menu never scroll out of sight).
+var _rail_column := VBoxContainer.new()
 var _split := HBoxContainer.new()
 var _rail := PanelContainer.new()
 var _rail_items := VBoxContainer.new()
@@ -76,9 +78,12 @@ func _init() -> void:
 	rail_footer.name = "RailFooter"
 	rail_box.add_child(rail_header)
 	rail_box.add_child(_rail_items)
-	rail_box.add_child(rail_footer)
 	rail_scroll.add_child(rail_box)
-	_rail.add_child(rail_scroll)
+	rail_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_rail_column.add_theme_constant_override("separation", FcUiTokens.SPACE_3)
+	_rail_column.add_child(rail_scroll)
+	_rail_column.add_child(rail_footer)
+	_rail.add_child(_rail_column)
 	_split.add_child(_rail)
 	var column := VBoxContainer.new()
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -240,7 +245,7 @@ func _update_layout() -> void:
 	_rail_on = on
 	_rail.visible = on
 	_tab_row.visible = not on
-	var home: Node = _rail_box if on else _tab_row
+	var home: Node = _rail_column if on else _tab_row
 	if rail_footer.get_parent() != home:
 		if rail_footer.get_parent() != null:
 			rail_footer.get_parent().remove_child(rail_footer)

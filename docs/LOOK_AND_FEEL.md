@@ -1,5 +1,7 @@
 # Look and feel: what is built and what is still needed from the founder
 
+**Update 2026-12-01:** the UI/UX overhaul (D-079, `docs/roadmap/ui-ux-overhaul.md`) moved the palette to charcoal and basketball gold (same token names), made panel titles white display type with a short accent bar, and gave every mode the same persistent navigation (a top bar with breadcrumb and main actions, a grouped section rail on desktop). The main menu, the Career, Dynasty and Owner business dashboards were rebuilt from controller data, and motion is restrained (hover glow, staggered panels, counting numbers; all off with Reduce motion). Before and after pictures: `docs/validation/ui_overhaul/before/` and `after/`. **To judge by eye:** the gold accent against the logo's orange, the animation timing, and whether the Owner rail groups read naturally.
+
 **Update 2026-11-21:** the Visual Identity milestone (D-057, `docs/VISUAL_IDENTITY_PLAN.md`) adds the Full Court and Novaeris brand and new palette values.
 
 **Update 2026-11-20:** the founder approved the "Hardwood Night" direction (Barlow Condensed and Inter, Lucide icons, three mode personalities) and a full UI/UX milestone: see `docs/UI_POLISH_PLAN.md` and decisions D-047 to D-050. Fonts, icons and the design tokens now exist (`assets/`, `src/ui/ui_tokens.gd`). The sections below describe the earlier default and are kept for history; "What the default is NOT" is now partly out of date (no logo, illustrations, sound, team colours in the UI or animations beyond the kit's motion helpers yet).
