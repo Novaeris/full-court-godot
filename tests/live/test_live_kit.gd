@@ -169,3 +169,4 @@ func test_the_gallery_runs_live_without_errors() -> void:
 	gallery.scroll_to_section("Motion")
 	await frames(2)
 	assert_true(gallery._page.get_v_scroll_bar().max_value > 0.0, "the page is taller than the window, so it scrolls")
+

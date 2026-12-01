@@ -302,3 +302,22 @@ func test_every_owner_lever_on_the_finance_and_staff_tabs_has_a_tooltip() -> voi
 			stack.append_array(n.get_children())
 	assert_true(found >= 15, "the levers are there (%d)" % found)
 	assert_eq(missing, [], "every spin box, choice and toggle explains itself")
+
+
+## D-079 U2/U8: the Owner dashboard builds only the open section (it built all 13 tables on every advance; measured 212 ms to 24 ms
+## per rebuild at 30 teams). Opening another section builds that one.
+func test_the_owner_dashboard_builds_only_the_open_section() -> void:
+	_start_small_game()
+	var built := 0
+	for i in app._tabs.get_tab_count():
+		if app._tabs.is_built(i):
+			built += 1
+	assert_eq(built, 1, "one section built")
+	app._tabs.current_tab = FcApp.TAB_NAMES.find("Finances")
+	assert_true(app._tabs.is_built(FcApp.TAB_NAMES.find("Finances")), "opening a section builds it")
+	app.on_advance(1)
+	built = 0
+	for i in app._tabs.get_tab_count():
+		if app._tabs.is_built(i):
+			built += 1
+	assert_eq(built, 1, "after an advance, again only the open section")

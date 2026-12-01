@@ -229,3 +229,38 @@ func test_the_loading_card_shows_a_tip_from_the_data_file() -> void:
 	assert_true(overlay.find_child("LoadingCard", true, false) != null)
 	assert_eq(overlay.loading.message_label.text, "Simulating the season...")
 	overlay.free()
+
+
+# --- U8: motion and performance --------------------------------------------------------------------------------------------------
+
+func test_kpi_numbers_are_parsed_for_counting_and_other_text_is_left_alone() -> void:
+	assert_eq(FcKpiStrip.number_parts("$40.0M"), {"prefix": "$", "value": 40.0, "decimals": 1, "commas": false, "suffix": "M"})
+	assert_eq(FcKpiStrip.number_parts("2,000")["value"], 2000.0)
+	assert_true(FcKpiStrip.number_parts("2,000")["commas"])
+	assert_eq(FcKpiStrip.number_parts("4.3")["decimals"], 1)
+	for text in ["11-4", "#4", "W3", "Michael Hargrove", ""]:
+		assert_eq(FcKpiStrip.number_parts(text), {}, "'%s' is not counted" % text)
+	assert_eq(FcKpiStrip.format_number(12500.0, 0, true), "12,500")
+	assert_eq(FcKpiStrip.format_number(-1234.5, 1, true), "-1,234.5")
+
+
+func test_with_reduced_motion_nothing_is_left_faded_or_counting() -> void:
+	var strip := FcKpiStrip.new()
+	host.add_child(strip)
+	strip.set_items([{"label": "Cash", "value": "$40.0M"}])
+	strip.count_up()
+	var panel := FcPanel.new("A")
+	host.add_child(panel)
+	FcMotion.stagger([panel])
+	assert_eq((strip.get_child(0) as FcStatTile).value_node.text, "$40.0M", "reduced motion: the value is final at once")
+	assert_eq(panel.modulate.a, 1.0, "reduced motion: no panel starts invisible")
+
+
+func test_stagger_skips_nodes_that_never_reach_the_tree() -> void:
+	FcMotion.reduced = false
+	var loose := FcPanel.new("Loose")
+	FcMotion.stagger([loose])
+	await Engine.get_main_loop().process_frame
+	assert_eq(loose.modulate.a, 1.0, "a panel outside the tree is never hidden")
+	loose.free()
+	FcMotion.reduced = true

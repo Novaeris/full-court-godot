@@ -60,3 +60,16 @@ The 2D benchmark also found and removed an engine error (a degenerate polygon lo
 
 ## 5. Pass rule for B1b
 B1b **passes** only if every limit above is met in the standard, fast, camera and soak runs and the leak check, for the production configuration (shadow-casting light on, instanced crowd, scoreboard). If a limit fails, the report says so and tries the reduced configurations named in the plan (fewer crowd cards, lower shadow quality, a static scoreboard) one at a time, and the verdict is 3D-REDUCED if one passes, otherwise 3D-FAIL. Results are reported against these values on this machine only.
+
+## UI frame times (D-079 U8, 2026-12-01)
+`tools/ui_frame_benchmark.gd -- rounds=3` (a 1920 x 1080 window, vsync off, motion on): a 30-team Owner league 30 days in; 48 actions 400 ms apart (every Owner section three times, a day advanced, the main menu and back), same machine as above.
+
+| Frames | Count | Average | p50 | p95 | p99 | Worst | Over 16.6 ms | Over 33.3 ms |
+|---|---|---|---|---|---|---|---|---|
+| Between actions (idle, fades, staggers, count-ups, hover) | 23,640 | 0.74 ms | 0.60 | 1.19 | 1.63 | 88.29 | 13 | 5 |
+| The frame that handles an action | 48 | 35.0 ms | 29.6 | 86.3 | 272.7 | 272.7 | 24 | 18 |
+
+- **Showing the Owner dashboard** builds only the open section since U2: 23.7 ms per rebuild, against 212 ms when all 13 sections were built (measured headless at 30 teams; `test_the_owner_dashboard_builds_only_the_open_section` pins it).
+- **First open of a section** costs one frame of 30-85 ms (laying out and shaping a large table the first time it is visible); it falls inside the section's 90 ms fade-in. Later opens respond within a frame or two. Building sections in the background was tried and removed: it did not shorten that frame, because the cost is the first layout, not the build.
+- **Next Day** (270 ms) is the simulation of the day's games, not the interface; longer advances run behind the loading card.
+- Animations never cost a frame over 2 ms at p99; they all stop with Reduce motion.

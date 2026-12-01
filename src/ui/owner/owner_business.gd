@@ -119,6 +119,7 @@ static func dashboard(m: Dictionary) -> Control:
 		{"label": "Franchise value", "value": FcUiTables.money(int(m["valuation"]))},
 		{"label": "Payroll", "value": FcUiTables.money(int(m["payroll"]))}])
 	root.add_child(kpis)
+	kpis.count_up()
 	root.add_child(_muted("Payroll %s of a %s cap (hard limit %s)." % [FcUiTables.money(int(m["payroll"])), FcUiTables.money(int(m["cap"])), FcUiTables.money(int(m["hard_limit"]))]))
 	var row := _flow()
 	row.add_child(_fans_panel(m))
@@ -128,6 +129,7 @@ static func dashboard(m: Dictionary) -> Control:
 	row2.add_child(_operations_panel(m))
 	row2.add_child(_executive_panel(m))
 	root.add_child(row2)
+	FcMotion.stagger(row.get_children() + row2.get_children())
 	return root
 
 

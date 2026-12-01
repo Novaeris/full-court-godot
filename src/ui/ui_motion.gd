@@ -106,6 +106,32 @@ static func hover(node: CanvasItem, on: bool) -> void:
 		node.set_meta("_fc_hover_tween", tw)
 
 
+## Brings a screen's panels in one after another (D-079 G): each of the first `limit` fades in, `step` seconds after the one before.
+## Runs after the current frame (the nodes are usually built before they enter the tree) and does nothing with reduced motion, so a
+## panel can never be left invisible: a node that is not in the tree by then is simply skipped at full opacity.
+static func stagger(nodes: Array, step: float = STAGGER_STEP, limit: int = STAGGER_LIMIT) -> void:
+	if reduced or nodes.is_empty():
+		return
+	var run := func() -> void:
+		var shown := 0
+		for n in nodes:
+			if shown >= limit:
+				break
+			if not is_instance_valid(n) or not (n as Node).is_inside_tree():
+				continue
+			var item := n as CanvasItem
+			item.modulate.a = 0.0
+			var tw := item.create_tween()
+			tw.tween_property(item, "modulate:a", 1.0, FcUiTokens.DUR_BASE).set_delay(step * shown).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			shown += 1
+	run.call_deferred()
+
+
+## How far apart staggered panels start, and how many are animated at most.
+const STAGGER_STEP := 0.04
+const STAGGER_LIMIT := 6
+
+
 ## Animates any property to a value (jumps there when reduced).
 static func tween_property(node: Node, property: String, to: Variant, seconds: float = FcUiTokens.DUR_BASE) -> Tween:
 	return _tween_to(node, property, to, duration(seconds))

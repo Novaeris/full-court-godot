@@ -37,6 +37,7 @@ static func build(ui: FcDynastyUi) -> Control:
 	third.add_child(_packs_panel(ui, ctl))
 	third.add_child(_recent_panel(ui, s))
 	root.add_child(third)
+	FcMotion.stagger(first.get_children() + second.get_children() + third.get_children())
 	var note := FcUiTables.label("Content release %s. Card ratings, attributes and badges are static: they never change from playing or duplicates." % s["release_id"], FcUiTokens.TYPE_SMALL)
 	note.theme_type_variation = "MutedLabel"
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -137,6 +138,7 @@ static func _next_panel(ui: FcDynastyUi, s: Dictionary) -> Control:
 		{"label": "Shards", "value": FcDynastyStyle._n(int(b.get("shards", 0)))}])
 	wallet.name = "Wallet"
 	p.add(wallet)
+	wallet.count_up()
 	return p
 
 

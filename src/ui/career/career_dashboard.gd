@@ -175,6 +175,7 @@ static func panels(m: Dictionary, world: FcWorld) -> Control:
 	middle.add_child(_groups_panel(m))
 	root.add_child(middle)
 	root.add_child(_people_panel(m))
+	FcMotion.stagger(top.get_children() + middle.get_children())
 	return root
 
 
@@ -210,6 +211,7 @@ static func _season_panel(m: Dictionary) -> Control:
 	strip.set_items([{"label": "Points", "value": "%.1f" % float(line["points"])}, {"label": "Rebounds", "value": "%.1f" % float(line["rebounds"])},
 		{"label": "Assists", "value": "%.1f" % float(line["assists"])}, {"label": "Minutes", "value": "%.1f" % float(line["minutes"])}])
 	p.add(strip)
+	strip.count_up()
 	p.add(_muted("%d game%s played  ·  %.1f steals and %.1f blocks a game" % [line["games"], "" if int(line["games"]) == 1 else "s", float(line["steals"]), float(line["blocks"])]))
 	return p
 

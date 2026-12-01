@@ -184,6 +184,7 @@ static func _mode_cards(page: VBoxContainer, actions: Dictionary, compact: bool)
 		holder.add_child(card)
 		cards.append(card)
 	page.add_child(holder)
+	FcMotion.stagger(cards)   # the three modes arrive one after another (D-079 G)
 	return cards
 
 

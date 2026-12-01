@@ -382,7 +382,7 @@ func _process(_delta: float) -> bool:
 		var found := _app.find_children("*", "ScrollContainer", true, false).filter(func(n: Node) -> bool: return n.get_child_count() > 0 and n.get_child(0) is FcPlayerProfile)
 		if not found.is_empty():
 			(found[0] as ScrollContainer).scroll_vertical = _scroll
-	if _frames == (40 if _demo != "" or _intro >= 0 or _shot != "" else 10):   # overlays get time to finish their animation
+	if _frames == (40 if _demo != "" or _intro >= 0 or _shot != "" else 30):   # 30: panels that fade in one after another have settled (D-079 G)   # overlays get time to finish their animation
 		var image := root.get_texture().get_image()
 		image.save_png(_out)
 		print("saved ", _out, " ", image.get_size())
