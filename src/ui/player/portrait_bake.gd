@@ -75,7 +75,7 @@ static func cache_key(visual: Dictionary, pixels: Vector2i, crop: String, aspect
 	var body: Dictionary = visual.get("body_in", {})
 	return "%s|t%d|age%d|%s|%s|n%d|%s|%s|%dx%d|a%.2f|%s|%s%s%s%s%s|b%s" % [visual.get("key", ""), int(visual.get("tier", 2)), int(visual.get("age", 0)), (uniform.get("primary", Color.BLACK) as Color).to_html(false),
 		(uniform.get("secondary", Color.BLACK) as Color).to_html(false), int(uniform.get("number", 0)), str(uniform.get("abbreviation", "")), crop, pixels.x, pixels.y, aspect,
-		"hd" if FcPlayerFigure.hd_enabled else "v1", id.get("skin", ""), id.get("hair", ""), id.get("face", ""), id.get("facial_hair", ""), id.get("build", ""),
+		FcPlayerFigure.look_id(), id.get("skin", ""), id.get("hair", ""), id.get("face", ""), id.get("facial_hair", ""), id.get("build", ""),
 		"%s/%s/%s" % [body.get("height_cm", 0), body.get("weight_kg", 0), body.get("position", "")]]
 
 

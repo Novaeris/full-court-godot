@@ -79,47 +79,20 @@ static func _rnd(key: String, i: int) -> float:
 # --- geometry helpers -------------------------------------------------------------------------------------------------------
 
 static func _spline(pts: Array, sub: int = 4, closed: bool = false) -> PackedVector2Array:
-	var out := PackedVector2Array()
-	var n := pts.size()
-	var segs := n if closed else n - 1
-	for i in segs:
-		var p0: Vector2 = pts[(i - 1 + n) % n] if closed else pts[maxi(i - 1, 0)]
-		var p1: Vector2 = pts[i]
-		var p2: Vector2 = pts[(i + 1) % n]
-		var p3: Vector2 = pts[(i + 2) % n] if closed else pts[mini(i + 2, n - 1)]
-		for s in sub:
-			var t := float(s) / float(sub)
-			out.append(0.5 * ((2.0 * p1) + (-p0 + p2) * t + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t * t + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t * t * t))
-	if not closed:
-		out.append(pts[n - 1])
-	return out
+	return FcFigureGeometry.spline(pts, sub, closed)
 
 
 ## Mirrors a right-side list of (x, y) pairs (x >= 0) into a closed ring: down the right, back up the left.
 static func _ring(right: Array) -> Array:
-	var ring: Array = []
-	for p in right:
-		ring.append(p)
-	for i in range(right.size() - 1, -1, -1):
-		var p: Vector2 = right[i]
-		if absf(p.x) > 0.001:
-			ring.append(Vector2(-p.x, p.y))
-	return ring
+	return FcFigureGeometry.ring(right)
 
 
 static func _map(pts: Variant, origin: Vector2, sx: float, sy: float) -> PackedVector2Array:
-	var out := PackedVector2Array()
-	for p in pts:
-		out.append(origin + Vector2(p.x * sx, p.y * sy))
-	return out
+	return FcFigureGeometry.map(pts, origin, sx, sy)
 
 
 static func _ellipse_pts(c: Vector2, rx: float, ry: float, n: int = 20) -> PackedVector2Array:
-	var pts := PackedVector2Array()
-	for i in n:
-		var a := TAU * float(i) / float(n)
-		pts.append(c + Vector2(cos(a) * rx, sin(a) * ry))
-	return pts
+	return FcFigureGeometry.ellipse_pts(c, rx, ry, n)
 
 
 static func _ellipse(ci: CanvasItem, c: Vector2, rx: float, ry: float, color: Color, n: int = 20) -> void:
@@ -158,33 +131,18 @@ static func _shadow_of(base: Color, amount: float) -> Color:
 	return Color(base.r * (1.0 - amount), base.g * (1.0 - amount * 1.18), base.b * (1.0 - amount * 1.1))
 
 
-## Fills a polygon only if it can be triangulated (tiny or degenerate shapes, like lips at 24 px, are skipped instead of logging an error).
+## Fills a polygon only if it can be triangulated (see FcFigureGeometry.fill).
 static func _fill(ci: CanvasItem, pts: PackedVector2Array, color: Color) -> void:
-	if pts.size() >= 3 and not Geometry2D.triangulate_polygon(pts).is_empty():
-		ci.draw_colored_polygon(pts, color)
+	FcFigureGeometry.fill(ci, pts, color)
 
 
 static func _poly_line(ci: CanvasItem, pts: PackedVector2Array, color: Color, width: float) -> void:
-	if pts.size() >= 2:
-		ci.draw_polyline(pts, color, maxf(1.0, width), true)
+	FcFigureGeometry.poly_line(ci, pts, color, width)
 
 
 ## A tapered stroke along `pts`: width goes from w0 to w1 (brows, lashes, locs).
 static func _taper(ci: CanvasItem, pts: PackedVector2Array, w0: float, w1: float, color: Color) -> void:
-	var n := pts.size()
-	if n < 2:
-		return
-	var left := PackedVector2Array()
-	var right := PackedVector2Array()
-	for i in n:
-		var dir := (pts[mini(i + 1, n - 1)] - pts[maxi(i - 1, 0)]).normalized()
-		var nrm := Vector2(-dir.y, dir.x)
-		var w := lerpf(w0, w1, float(i) / float(n - 1)) * 0.5
-		left.append(pts[i] + nrm * w)
-		right.append(pts[i] - nrm * w)
-	right.reverse()
-	left.append_array(right)
-	_fill(ci, left, color)
+	FcFigureGeometry.taper(ci, pts, w0, w1, color)
 
 
 # --- the character ----------------------------------------------------------------------------------------------------------

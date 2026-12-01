@@ -10,8 +10,8 @@ Every other document points here instead of repeating numbers. These come only f
 
 | Kind | What it is | Last result | How to run |
 |---|---|---|---|
-| Unit | `tests/unit/test_*.gd`, headless, fixed seeds | **1,687 passed, 0 failed** (2026-11-30, after all 3D was removed, D-078: the 3D unit tests were deleted with the code; `test_jersey_numbers` 4 added) | `./tools/run_tests.ps1` |
-| Live | `tests/live/test_live_*.gd`, real scene tree, awaits frames | **223 passed, 0 failed** (2026-11-30, D-078: the 3D live tests were deleted) | `./tools/run_live_tests.ps1` |
+| Unit | `tests/unit/test_*.gd`, headless, fixed seeds | **1,694 passed, 0 failed** (2026-11-30: all 3D removed, D-078, then the opt-in illustrated portrait style, `test_player_illustrated` 7) | `./tools/run_tests.ps1` |
+| Live | `tests/live/test_live_*.gd`, real scene tree, awaits frames | **226 passed, 0 failed** (2026-11-30: 3D live tests deleted, D-078; `test_live_player_illustrated` 3 added) | `./tools/run_live_tests.ps1` |
 | Creator Studio smoke | separate project, `creator_studio/tools/studio_smoke.gd` | **PASS** (run `--import --quit` on `creator_studio` first after adding new game class files, or the smoke test can hang on a stale cache) | `godot_console --headless --path creator_studio --script res://tools/studio_smoke.gd` |
 | Simulation and stress | `simulate_games`, `economy_check`, `owner_stress`, `ui_playthrough`, `career_balance` and similar tools in `tools/` | **Not re-run in Phase 1** (nothing in the simulation changed). Results are in `STABILITY_REPORT.md` and `RELEASE_READINESS.md` as historical records with their own dates. | `tools/*.ps1` |
 | Manual validation | founder playtests, Android device checklist, screenshot review | **Not automated.** Outstanding items are in `DEVICE_VALIDATION.md` and `RELEASE_READINESS.md` section 3 to 4. | by hand |

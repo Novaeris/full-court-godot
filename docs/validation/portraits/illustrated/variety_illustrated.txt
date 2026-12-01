@@ -1,0 +1,9 @@
+Portrait variety, mode=illustrated, 400 players at 96 px, thumbnail 20x20
+nearest-neighbour distance: min 0.74  5th percentile 1.09  median 1.92  mean 2.03
+(higher is more varied; compare the two modes, the unit is arbitrary)
+closest pair 1: variety:136 and variety:222, distance 0.74
+closest pair 2: variety:164 and variety:128, distance 0.81
+closest pair 3: variety:313 and variety:38, distance 0.82
+closest pair 4: variety:342 and variety:25, distance 0.84
+closest pair 5: variety:87 and variety:131, distance 0.85
+closest pair 6: variety:227 and variety:106, distance 0.88

@@ -1,5 +1,5 @@
 extends SceneTree
-## Measures what a portrait costs to DRAW, for the shipped figure and the high-fidelity prototype, at several sizes (needs a window):
+## Measures what a portrait costs to DRAW, for the old simple figure, the HD figure and the illustrated figure, at several sizes (needs a window):
 ##   godot_console --path . --script res://tools/portrait_bench.gd
 ## For each size it draws 200 busts, a few passes, and prints the average microseconds the _draw callback took per portrait and the number of
 ## canvas draw commands (a proxy for GPU work). Used for the performance section of docs/PLAYER_VISUAL_PROPOSAL.md. The numbers are for THIS
@@ -39,7 +39,7 @@ func _initialize() -> void:
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	root.size = Vector2i(1400, 900)
 	DisplayServer.window_set_size(Vector2i(1400, 900))
-	for mode in ["current", "hd", "hd_baked"]:
+	for mode in ["current", "hd", "illustrated", "hd_baked"]:
 		for px in SIZES:
 			_plan.append({"mode": mode, "hd": mode != "current", "px": px})
 	_bake = FcPortraitBake.new()
@@ -60,6 +60,7 @@ func _process(_delta: float) -> bool:
 	var job: Dictionary = _plan[_step]
 	if _probes.is_empty():
 		FcPlayerFigure.hd_enabled = job["hd"]
+		FcPlayerFigure.style = FcPlayerFigure.STYLE_ILLUSTRATED if job["mode"] == "illustrated" else FcPlayerFigure.STYLE_HD
 		for i in COUNT:
 			var p := Probe.new()
 			p.visual = FcPlayerVisual.resolve(FcPlayerPresentation.subject("bench:%d" % i, "Bench %d" % i, {"name": "T%d" % (i % 7), "primary": "#1F3A5F", "secondary": "#C8A951"}, i % 99))

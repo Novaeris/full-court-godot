@@ -2,7 +2,9 @@ extends SceneTree
 ## Renders portrait contact sheets to PNG files so the faces can be LOOKED at (needs a window; not headless):
 ##   godot_console --path . --script res://tools/portrait_sheet.gd -- out=docs/validation/portraits/current mode=current
 ##   godot_console --path . --script res://tools/portrait_sheet.gd -- out=docs/validation/portraits/hd mode=hd
-## mode=current draws the shipped figure (FcPlayerFigure); mode=hd draws the same players with the prototype (FcPlayerFigure.hd_enabled).
+##   godot_console --path . --script res://tools/portrait_sheet.gd -- out=docs/validation/portraits/illustrated mode=illustrated
+## mode=current draws the old simple figure (hd_enabled off); mode=hd the HD figure; mode=illustrated the stylised sports-card figure
+## (FcPlayerFigure.style). The same players in every mode, so sheets compare side by side.
 ## Sheets written: bust (120 players), headshot (120), full (24 standing), sizes (the size ladder for 6 players), cards (Dynasty cards),
 ## uniforms (one player in 12 team kits), ages (one face from 19 to 38).
 ## The players are SEEDED fictional ones ("sheet:N"): the same sheet every run, on every machine.
@@ -61,7 +63,8 @@ func _initialize() -> void:
 				"mode": _mode = kv[1]
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	DirAccess.make_dir_recursive_absolute(_out)
-	FcPlayerFigure.hd_enabled = _mode == "hd"
+	FcPlayerFigure.hd_enabled = _mode in ["hd", "illustrated"]
+	FcPlayerFigure.style = FcPlayerFigure.STYLE_ILLUSTRATED if _mode == "illustrated" else FcPlayerFigure.STYLE_HD
 	_jobs = ["bust", "headshot", "full", "sizes", "uniforms", "ages", "bodies", "baked"]
 
 

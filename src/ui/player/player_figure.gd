@@ -14,6 +14,11 @@ const DEFAULTS := {"face_w": 86, "jaw": 0, "eye_gap": 34, "eye_size": 100, "brow
 ## true (the approved look, D-059): the procedural figure is the high-fidelity FcPlayerFigureHd. false keeps the previous simple figure; it exists
 ## for the before-and-after pictures (tools/portrait_sheet.gd mode=current) and as a one-line way back.
 static var hd_enabled: bool = true
+## Which high-fidelity look draws the figure when hd_enabled: "hd" (the approved look, FcPlayerFigureHd) or "illustrated" (the stylised
+## sports-card look, FcPlayerFigureIllustrated; opt-in until the founder approves it).
+const STYLE_HD := "hd"
+const STYLE_ILLUSTRATED := "illustrated"
+static var style: String = STYLE_HD
 const SHADOW := Color(0.04, 0.05, 0.1)
 const LIGHT := Color(1, 1, 1)
 
@@ -56,6 +61,9 @@ static func draw_headshot_live(ci: CanvasItem, rect: Rect2, visual: Dictionary) 
 	if int(visual.get("tier", FcPlayerVisual.TIER_PROCEDURAL)) != FcPlayerVisual.TIER_PROCEDURAL:
 		draw_live(ci, rect, visual)
 		return
+	if hd_enabled and style == STYLE_ILLUSTRATED:   # its bust is already a close crop: a gentler zoom keeps the hair in the frame
+		FcPlayerFigureIllustrated.bust(ci, Rect2(rect.position + Vector2(-rect.size.x * 0.12, -rect.size.y * 0.02), rect.size * Vector2(1.24, 1.3)), visual)
+		return
 	var grown := Rect2(rect.position + Vector2(-rect.size.x * 0.22, -rect.size.y * 0.06), rect.size * Vector2(1.44, 1.52))
 	if hd_enabled:
 		FcPlayerFigureHd.bust(ci, grown, visual)
@@ -77,7 +85,21 @@ static func _draw_baked(ci: CanvasItem, rect: Rect2, visual: Dictionary, crop: S
 	return true
 
 
+## The name of the look that draws procedural figures now ("v1", "hd" or "illustrated"): part of the texture cache key, so two looks never
+## share a cached picture.
+static func look_id() -> String:
+	if not hd_enabled:
+		return "v1"
+	return STYLE_ILLUSTRATED if style == STYLE_ILLUSTRATED else STYLE_HD
+
+
 static func _figure(ci: CanvasItem, rect: Rect2, visual: Dictionary, full_body: bool) -> void:
+	if hd_enabled and style == STYLE_ILLUSTRATED:
+		if full_body:
+			FcPlayerFigureIllustrated.full(ci, rect, visual)
+		else:
+			FcPlayerFigureIllustrated.bust(ci, rect, visual)
+		return
 	if hd_enabled:
 		if full_body:
 			FcPlayerFigureHd.full(ci, rect, visual)

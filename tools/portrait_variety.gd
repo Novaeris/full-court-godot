@@ -4,6 +4,7 @@ extends SceneTree
 ## there is no obvious look-alike. Run for both figures and compare:
 ##   godot_console --path . --script res://tools/portrait_variety.gd -- mode=hd out=docs/validation/portraits/variety_hd
 ##   godot_console --path . --script res://tools/portrait_variety.gd -- mode=current out=docs/validation/portraits/variety_current
+##   godot_console --path . --script res://tools/portrait_variety.gd -- mode=illustrated out=docs/validation/portraits/illustrated/variety_illustrated
 ## Writes <out>.txt (the numbers), <out>_sheet.png (all 400) and <out>_closest.png (the ten most alike pairs, side by side) for a person to judge.
 ## Distances use a flat team colour for every player (so only the FACE and body count, not the kit) and the same age for everyone.
 
@@ -49,7 +50,8 @@ func _initialize() -> void:
 			match kv[0]:
 				"mode": _mode = kv[1]
 				"out": _out = kv[1]
-	FcPlayerFigure.hd_enabled = _mode == "hd"
+	FcPlayerFigure.hd_enabled = _mode in ["hd", "illustrated"]
+	FcPlayerFigure.style = FcPlayerFigure.STYLE_ILLUSTRATED if _mode == "illustrated" else FcPlayerFigure.STYLE_HD
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	root.size = Vector2i(2500, 1600)
 	DisplayServer.window_set_size(Vector2i(2500, 1600))

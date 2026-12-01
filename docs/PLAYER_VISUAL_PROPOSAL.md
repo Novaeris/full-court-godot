@@ -2,6 +2,14 @@
 
 > **2026-11-30 (D-078):** 3D was dropped, so option 3 (stylised 3D portraits) and the 3D-rendered portrait path (`FcPlayerRender`) are gone. Portraits stay procedural 2D; a stylised illustrated look is the next step.
 
+## 0b. Illustrated style (built, opt-in, awaiting the founder's choice; 2026-11-30)
+The founder asked for better-looking generated portraits in a **stylised illustrated** (sports-card) style. Built as a second look next to the approved HD figure, switched with `FcPlayerFigure.style = "illustrated"` (screenshots: `tools/screenshot.gd -- ... portrait=illustrated`; sheets: `tools/portrait_sheet.gd -- mode=illustrated`).
+- **What is different:** flat colour with hard tone bands (each shape minus a copy moved toward the light), a thin lit-edge highlight, a rim light in the brighter team colour on the shadow side, a dark outline that scales with size, a closer crop with a bigger head and an athletic neck, cheekbone planes (deeper on lean faces), eye sockets, a nose shadow plane, wider-apart jaw and chin shapes, silhouette-first hair with sheen marks, shaped beards. All colours and weights live in `data/ui/portrait_style.json`.
+- **Unchanged:** `FcPlayerVisual.resolve`, the golden fixture, the traits, the saves. The same player has the same skin, hair, face and beard in both looks.
+- **Variety** (`tools/portrait_variety.gd`, 400 faces at 96 px, nearest-neighbour distance, higher is more varied): illustrated median 1.92, minimum 0.74; HD on the same run median 1.60, minimum 0.41. Raw output: `docs/validation/portraits/illustrated/variety_illustrated.txt`.
+- **Cost** (`tools/portrait_bench.gd`, this machine, live draw per portrait): 32 / 64 / 128 / 256 px = 0.45 / 1.38 / 1.44 / 1.83 ms (HD: 0.31 / 0.92 / 1.43 / 2.51 ms). Within the HD budget at hero size; dearer at 64 px, which the texture cache hides after the first draw.
+- **Review:** `docs/validation/portraits/illustrated/` (`bust`, `headshot`, `full`, `sizes`, `ages`, `uniforms`, `bodies`, `baked`, variety sheet and closest pairs). It becomes the default, with a decision entry, only when the founder approves.
+
 Status: **IMPLEMENTED (D-059, approved by the founder from the contact sheets and prototypes).** Sections 1 to 11 below are the original proposal and are kept as the record of why; section 0 is what was built, measured and what still needs a person.
 
 ## 0. Implementation record (the approved milestone)
