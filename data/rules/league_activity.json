@@ -1,0 +1,14 @@
+{
+	"schema": 1,
+	"kind": "league_activity",
+	"note": "What AI clubs do during the regular season (D-080 decision E). The trade window opens this fraction of the way into the regular season and closes on the deadline day; on each day in the window there is this chance of one attempted deal between a club near the bottom and one near the top of the standings. A club whose healthy players fall below the minimum, or whose rotation player (one of its best rotation_size) is out for long_injury_games or more, signs a free agent for the rest of the season, at most once every cover_gap_days days. Streak news appears when a winning or losing streak reaches one of the lengths listed. Career scoring milestones are announced at every multiple of career_points_step.",
+	"trade_window_start_fraction": 0.12,
+	"trade_chance_per_day": 0.45,
+	"max_in_season_trades_per_team": 1,
+	"min_healthy_players": 10,
+	"long_injury_games": 20,
+	"cover_gap_days": 30,
+	"rotation_size": 8,
+	"streak_news": [7, 10, 14],
+	"career_points_step": 5000
+}

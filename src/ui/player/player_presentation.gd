@@ -123,7 +123,8 @@ static func from_player(world: FcWorld, player_id: int, current_year: int, leagu
 	var awards: Array[String] = []
 	if league_id > 0:
 		var h := FcRecords.new(world, league_id).honours_of(player_id)
-		for pair in [["mvp", "Most Valuable Player"], ["finals_mvp", "Finals MVP"], ["scoring_titles", "Scoring title"], ["all_league_first", "All-League First Team"], ["titles", "Championship"]]:
+		for pair in [["mvp", "Most Valuable Player"], ["finals_mvp", "Finals MVP"], ["scoring_titles", "Scoring title"], ["all_league_first", "All-League First Team"], ["titles", "Championship"],
+				["roy", "Rookie of the Year"], ["dpoy", "Defensive Player of the Year"], ["sixth_player", "Sixth Player of the Year"], ["mip", "Most Improved Player"]]:
 			if int(h[pair[0]]) > 0:
 				awards.append("%dx %s" % [h[pair[0]], pair[1]] if int(h[pair[0]]) > 1 else str(pair[1]))
 	var branding_team := _team_dict(world, team)

@@ -168,15 +168,65 @@ func advance_day() -> int:
 	var played := 0
 	match phase():
 		PHASE_REGULAR:
-			played = engine.play_day(s, day_rng("day", s.next_day))
+			var day := s.next_day
+			var date := s.date_of_day(day)
+			var txn_before := state.world.transactions.size()
+			played = engine.play_day(s, day_rng("day", day))
 			if state.mode == FcGameState.MODE_OWNER and state.delegation["injuries"]:
 				_gm_cover_injuries(s)
+			_league_activity(s, day, date)
+			_log_transactions(s, day, txn_before)
 			if s.regular_season_complete():
 				engine.start_playoffs(s)
 		PHASE_PLAYOFFS:
 			played = engine.play_playoff_day(s, day_rng("po", s.next_playoff_day()))
 	_update_date()
 	return played
+
+
+## What the league does after a regular-season day's games (D-080 N2): AI trades before the deadline, injury cover and releases, streak
+## news (FcLeagueActivity), and every seventh day the Player of the Week. The Owner's club is never touched and the Career player is never
+## traded or released. Rosters that changed are re-read by the engine before the next game.
+func _league_activity(s: FcSeason, day: int, date: FcDate) -> void:
+	var activity := FcLeagueActivity.new(state.world, league_id)
+	if state.mode == FcGameState.MODE_OWNER:
+		activity.human_team_ids = [state.user_team_id] as Array[int]
+	if career_player_id > 0:
+		activity.protected_player_ids = [career_player_id] as Array[int]
+	var moves := activity.run_day(s, day, date, day_rng("act", day))
+	if not (moves["changed_teams"] as Array).is_empty():
+		engine.refresh_teams()
+		renumber()
+	if (day + 1) % 7 == 0:
+		var week := (day + 1) / 7
+		var key := "award:%d:week:%d" % [s.year, week]
+		if not state.ledger_has(key):
+			var best := FcLeagueActivity.player_of_week(s, day - 6, day)
+			if not best.is_empty():
+				state.ledger_mark(key, date.to_iso())
+				state.world.add_news(date, "award", "%s (%s) is the Player of the Week: %d points, %d rebounds and %d assists in %d game%s" % [
+					state.world.player_name(int(best["player"])), state.world.teams.get_by_id(int(best["team"])).identity.abbreviation,
+					int(best["points"]), int(best["rebounds"]), int(best["assists"]), int(best["games"]), "" if int(best["games"]) == 1 else "s"], int(best["team"]))
+
+
+## Adds the transactions made on a day to that day's log (`t`), so the calendar and the daily report can show them.
+func _log_transactions(s: FcSeason, day: int, from_index: int) -> void:
+	var entry: Dictionary = s.day_log.get(day, {"g": [], "i": [], "r": [], "e": [], "t": []})
+	if not entry.has("t"):
+		entry["t"] = []
+	for i in range(from_index, state.world.transactions.size()):
+		(entry["t"] as Array).append(int(state.world.transactions[i]["id"]))
+	s.day_log[day] = entry
+
+
+## Is the trade market open? Until the end of deadline day in the regular season, closed in the playoffs, open again in the offseason.
+func trades_open() -> bool:
+	match phase():
+		PHASE_REGULAR:
+			return season().next_day <= FcLeagueCalendar.deadline_day(season())
+		PHASE_PLAYOFFS:
+			return false
+	return true
 
 
 ## The random stream of one day of the current season (`kind` separates the regular season, the playoffs and other daily systems).
@@ -396,8 +446,8 @@ func tradable_picks(team_id: int) -> Array:
 ## every two weeks) and in the free-agency window. [{"team", "name", "give", "get"}] where
 ## give is the owner's player and get is the AI team's player. Declined offers stay hidden until the next batch.
 func trade_offers() -> Array:
-	if state.mode != FcGameState.MODE_OWNER or state.offseason_stage == 2:
-		return []
+	if state.mode != FcGameState.MODE_OWNER or state.offseason_stage == 2 or not trades_open():
+		return []   # no offers during the draft, after the trade deadline or in the playoffs (D-080 N2)
 	var bucket := 0
 	match phase():
 		PHASE_REGULAR:
@@ -436,6 +486,8 @@ func accept_trade_offer(offer: Dictionary) -> Dictionary:
 func propose_trade(ai_team_id: int, give_ids: Array, get_ids: Array, preview: bool = false, give_picks: Array = [], get_picks: Array = []) -> Dictionary:
 	if state.offseason_stage == 2:
 		return {"accepted": false, "reason": "Finish the draft first."}
+	if not trades_open():
+		return {"accepted": false, "reason": "The trade deadline has passed: trades open again after the season." if phase() == PHASE_REGULAR else "No trades during the playoffs: trades open again after the season."}
 	var desk := FcTradeDesk.new(state.world)
 	desk.today = state.current_date
 	var result := desk.propose(league_id, contract_year(), state.user_team_id, ai_team_id, give_ids, get_ids, is_contending(ai_team_id), not preview, give_picks, get_picks, first_tradable_pick_year(), gm_negotiation(), ai_wariness(ai_team_id))

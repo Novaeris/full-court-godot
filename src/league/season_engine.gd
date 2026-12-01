@@ -188,6 +188,11 @@ func finish_season(season: FcSeason) -> void:
 	_world.add_news(end_date, "champion", "%s are the %d-%02d champions, beating %s" % [_world.team_display_name(season.champion_id), season.year, (season.year + 1) % 100, _world.team_display_name(season.runner_up_id)], season.champion_id)
 	if season.awards.has("mvp"):
 		_world.add_news(end_date, "award", "%s is the %d-%02d Most Valuable Player" % [_world.player_name(season.awards["mvp"]), season.year, (season.year + 1) % 100])
+	for pair in [["roy", "Rookie of the Year"], ["dpoy", "Defensive Player of the Year"], ["sixth_player", "Sixth Player of the Year"], ["mip", "Most Improved Player"]]:
+		if season.awards.has(pair[0]):
+			_world.add_news(end_date, "award", "%s is the %d-%02d %s" % [_world.player_name(season.awards[pair[0]]), season.year, (season.year + 1) % 100, pair[1]])
+	if season.awards.has("coach_of_year_team"):
+		_world.add_news(end_date, "award", "The coach of %s is the %d-%02d Coach of the Year" % [_world.team_display_name(season.awards["coach_of_year_team"]), season.year, (season.year + 1) % 100], int(season.awards["coach_of_year_team"]))
 	if season.awards.has("scoring_champion"):
 		_world.add_news(end_date, "award", "%s wins the scoring title with %.1f points a game" % [_world.player_name(season.awards["scoring_champion"]), season.stats.per_game(season.awards["scoring_champion"], "points")])
 	if _world.businesses.count() > 0:
@@ -234,6 +239,7 @@ func compute_awards(season: FcSeason, standings: FcStandings) -> Dictionary:
 		awards["all_league_first"] = candidates.slice(0, 5)
 		awards["all_league_second"] = candidates.slice(5, 10)
 		awards["all_league_third"] = candidates.slice(10, 15)
+	_expanded_awards(season, standings, candidates, awards)
 	# Finals MVP: best producer on the champion's roster in the playoffs
 	if season.playoffs != null and season.playoffs.champion_id() > 0:
 		var champion := season.playoffs.champion_id()
@@ -248,6 +254,64 @@ func compute_awards(season: FcSeason, standings: FcStandings) -> Dictionary:
 		if best_id > 0:
 			awards["finals_mvp"] = best_id
 	return awards
+
+
+## The regular-season awards beyond the MVP (D-080 N2), every one from the season's own statistics and the stored history:
+##   roy           Rookie of the Year: the best value score among the players taken in the draft before this season (a league's first
+##                 season has no rookie class, so no award: generated veterans carry no "years in the league");
+##   dpoy          Defensive Player: steals and blocks count double, defensive rebounds a little, per 36 minutes (at least 20 minutes a
+##                 game), scaled by the team's win percentage (so it rewards defenders, not simply the busiest star);
+##   sixth_player  the best value score among players who started fewer than half their games;
+##   mip           Most Improved: the largest rise in value score over the player's previous season (with at least half the games then);
+##   coach_of_year_team  the club whose win percentage rose most over last season (the best record in a league's first season).
+## `candidates` are the players with enough games. An award is left out when nobody qualifies.
+func _expanded_awards(season: FcSeason, standings: FcStandings, candidates: Array[int], awards: Dictionary) -> void:
+	var stats := season.stats
+	var min_games := maxi(1, floori(standings.games_played(standings.league_ranking()[0]) * 0.6))
+	var best := {"roy": [0, -INF], "dpoy": [0, -INF], "sixth_player": [0, -INF], "mip": [0, 0.0]}
+	var previous := _world.season_of(season.league_id, season.year - 1)
+	var rookies := {}
+	if previous != null:
+		for row in previous.draft:
+			rookies[int(row[3])] = true
+	for pid in candidates:
+		var l: Dictionary = stats.lines[pid]
+		var value := value_score(stats, pid)
+		var rows: Array = _world.careers.get(pid, [])
+		var earlier: Array = rows.filter(func(r: Array) -> bool: return int(r[0]) < season.year and int(r[2]) > 0)
+		if rookies.has(pid) and value > float(best["roy"][1]):
+			best["roy"] = [pid, value]
+		var minutes := float(l["seconds"]) / 60.0
+		var defense := (2.0 * float(l["stl"]) + 2.0 * float(l["blk"]) + 0.6 * float(l["dreb"])) * 36.0 / maxf(1.0, minutes) * (0.5 + standings.win_pct(int(l["team"])))
+		if minutes >= 20.0 * float(l["gp"]) and defense > float(best["dpoy"][1]):
+			best["dpoy"] = [pid, defense]
+		if int(l.get("gs", 0)) * 2 < int(l["gp"]) and value > float(best["sixth_player"][1]):
+			best["sixth_player"] = [pid, value]
+		for r in earlier:
+			if int(r[0]) == season.year - 1 and int(r[2]) * 2 >= min_games:
+				var last := (float(r[4]) + 1.2 * float(int(r[11]) + int(r[12])) + 1.5 * float(r[13]) + 2.0 * float(r[14]) + 2.0 * float(r[15]) - 0.8 * float(r[16])) / float(r[2])
+				if value - last > float(best["mip"][1]):
+					best["mip"] = [pid, value - last]
+	for key in best:
+		if int(best[key][0]) > 0:
+			awards[key] = int(best[key][0])
+	var coach_team := 0
+	var coach_gain := -INF
+	for tid in standings.league_ranking():
+		var gain := standings.win_pct(tid)
+		if previous != null and not previous.final_standings.is_empty():
+			var last_pct := -1.0
+			for row in previous.final_standings:
+				if int(row[0]) == tid:
+					last_pct = float(row[1]) / maxf(1.0, float(row[1]) + float(row[2]))
+			if last_pct < 0.0:
+				continue   # a club new to the league (expansion) has no last season to improve on
+			gain -= last_pct
+		if gain > coach_gain:
+			coach_gain = gain
+			coach_team = tid
+	if coach_team > 0:
+		awards["coach_of_year_team"] = coach_team
 
 
 # --- injuries -----------------------------------------------------------------------
@@ -353,4 +417,20 @@ func _play_game(season: FcSeason, g: FcScheduledGame, rng: FcRng, playoff: bool)
 	if playoff:
 		season.playoff_stats.add_box_score(box)
 	else:
+		_career_milestones(season, box, season.date_of_day(g.day))
 		season.stats.add_box_score(box)
+
+
+## League news when a player's regular-season career points pass a multiple of the milestone step (data/rules/league_activity.json):
+## earlier seasons (FcWorld.careers) plus this season before tonight, against the same plus tonight's points (D-080 N2).
+func _career_milestones(season: FcSeason, box: FcBoxScore, date: FcDate) -> void:
+	var step := maxi(1, int(FcLeagueActivity.config()["career_points_step"]))
+	for p in box.players:
+		if p.points <= 0:
+			continue
+		var before := int(_world.career_totals(p.player_id)["points"])
+		if season.stats.lines.has(p.player_id):
+			before += int(season.stats.lines[p.player_id]["points"])
+		var after := before + p.points
+		if after / step > before / step:
+			_world.add_news(date, "milestone", "%s passed %d career points (%s)" % [p.name, (after / step) * step, _world.team_display_name(p.team_id)], p.team_id)

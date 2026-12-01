@@ -10,8 +10,8 @@ Every other document points here instead of repeating numbers. These come only f
 
 | Kind | What it is | Last result | How to run |
 |---|---|---|---|
-| Unit | `tests/unit/test_*.gd`, headless, fixed seeds | **1,736 passed, 0 failed** (2026-12-01: D-080 N1, `test_season_clock` 11: per-day forks, exactly-once season, event stops, warnings, Stop, blockers, autosave and reload, Career and Owner screens through the clock) | `./tools/run_tests.ps1` |
-| Live | `tests/live/test_live_*.gd`, real scene tree, awaits frames | **230 passed, 0 failed** (2026-12-01, re-run for D-080 N1) | `./tools/run_live_tests.ps1` |
+| Unit | `tests/unit/test_*.gd`, headless, fixed seeds | **1,745 passed, 0 failed** (2026-12-01: D-080 N2, `test_league_activity` 9: in-season AI trades inside the window only, legal rosters, same moves for the same seed, injury cover and releases, protected Career player, trade deadline, Player of the Week, streak and milestone news, expanded awards; N1 `test_season_clock` 11) | `./tools/run_tests.ps1` |
+| Live | `tests/live/test_live_*.gd`, real scene tree, awaits frames | **230 passed, 0 failed** (2026-12-01, re-run for D-080 N2) | `./tools/run_live_tests.ps1` |
 | Creator Studio smoke | separate project, `creator_studio/tools/studio_smoke.gd` | **PASS** (run `--import --quit` on `creator_studio` first after adding new game class files, or the smoke test can hang on a stale cache) | `godot_console --headless --path creator_studio --script res://tools/studio_smoke.gd` |
 | Simulation and stress | `simulate_games`, `economy_check`, `owner_stress`, `ui_playthrough`, `career_balance` and similar tools in `tools/` | **Not re-run in Phase 1** (nothing in the simulation changed). Results are in `STABILITY_REPORT.md` and `RELEASE_READINESS.md` as historical records with their own dates. | `tools/*.ps1` |
 | Manual validation | founder playtests, Android device checklist, screenshot review | **Not automated.** Outstanding items are in `DEVICE_VALIDATION.md` and `RELEASE_READINESS.md` section 3 to 4. | by hand |

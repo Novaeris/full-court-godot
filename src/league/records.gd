@@ -31,9 +31,10 @@ func _init(game_world: FcWorld, league: int) -> void:
 	league_id = league
 
 
-## Honours of one player: {"mvp", "finals_mvp", "titles", "all_league_first", "scoring_titles"}.
+## Honours of one player: {"mvp", "finals_mvp", "titles", "all_league_first", "scoring_titles", "roy", "dpoy", "sixth_player", "mip"}
+## (the last four since D-080 N2; seasons played before then simply have none).
 func honours_of(player_id: int) -> Dictionary:
-	var h := {"mvp": 0, "finals_mvp": 0, "titles": 0, "all_league_first": 0, "scoring_titles": 0}
+	var h := {"mvp": 0, "finals_mvp": 0, "titles": 0, "all_league_first": 0, "scoring_titles": 0, "roy": 0, "dpoy": 0, "sixth_player": 0, "mip": 0}
 	var years := {}
 	for row in world.careers.get(player_id, []):
 		years[row[0]] = row[1]
@@ -46,6 +47,9 @@ func honours_of(player_id: int) -> Dictionary:
 			h["finals_mvp"] += 1
 		if s.awards.get("scoring_champion", 0) == player_id:
 			h["scoring_titles"] += 1
+		for key in ["roy", "dpoy", "sixth_player", "mip"]:
+			if int(s.awards.get(key, 0)) == player_id:
+				h[key] += 1
 		if player_id in s.awards.get("all_league_first", []):
 			h["all_league_first"] += 1
 		if s.champion_id > 0 and years.get(s.year, -1) == s.champion_id:

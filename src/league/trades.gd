@@ -26,6 +26,8 @@ const PICK_RELUCTANCE := 3.0
 var trade_date: FcDate = null
 var world: FcWorld
 var market: FcPlayerMarket
+## Players who are never traded by the AI (the Career player: his moves are his own decisions).
+var protected_player_ids: Array[int] = []
 
 
 func _init(game_world: FcWorld) -> void:
@@ -137,7 +139,7 @@ func _try_trade(rules: FcLeagueRules, seller_id: int, buyer_id: int, new_year: i
 	for pid in seller.roster.player_ids:
 		var p: FcPlayer = world.players.get_by_id(pid)
 		var c := world.active_contract_of(pid)
-		if c == null or rules.cap.trade_requires_consent(c) or _age(p, new_year) < 27:
+		if c == null or rules.cap.trade_requires_consent(c) or _age(p, new_year) < 27 or protected_player_ids.has(pid):
 			continue
 		var v := _value(p, new_year, true)
 		if v > best:
@@ -150,7 +152,7 @@ func _try_trade(rules: FcLeagueRules, seller_id: int, buyer_id: int, new_year: i
 	for pid in buyer.roster.player_ids:
 		var q: FcPlayer = world.players.get_by_id(pid)
 		var c2 := world.active_contract_of(pid)
-		if c2 == null or rules.cap.trade_requires_consent(c2) or _age(q, new_year) > 25:
+		if c2 == null or rules.cap.trade_requires_consent(c2) or _age(q, new_year) > 25 or protected_player_ids.has(pid):
 			continue
 		young_options.append(q)
 	if first_pick_year > 0:
