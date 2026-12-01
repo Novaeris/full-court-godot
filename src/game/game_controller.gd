@@ -292,9 +292,9 @@ func _update_date() -> void:
 		FcSeason.Status.REGULAR, FcSeason.Status.PENDING:
 			state.current_date = s.date_of_day(s.next_day)
 		FcSeason.Status.PLAYOFFS:
-			state.current_date = s.date_of_day(s.total_days() + FcSeasonEngine.PLAYOFF_GAP_DAYS + (s.playoffs.day if s.playoffs != null else 0))
+			state.current_date = s.date_of_day(s.next_playoff_day())
 		FcSeason.Status.COMPLETE:
-			state.current_date = s.date_of_day(s.total_days() + FcSeasonEngine.PLAYOFF_GAP_DAYS + (s.playoffs.day if s.playoffs != null else 0))
+			state.current_date = s.date_of_day(FcLeagueCalendar.last_game_day(s) + 1)
 
 
 # --- information for screens ----------------------------------------------------------

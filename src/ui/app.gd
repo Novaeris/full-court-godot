@@ -1377,6 +1377,29 @@ func _register_routes() -> void:
 	navigator.register("dashboard", func(_args: Dictionary) -> void: show_dashboard())
 	navigator.register("player", func(args: Dictionary) -> void: show_player_page(int(args.get("id", 0))))
 	navigator.register("game", func(args: Dictionary) -> void: show_game_center(int(args.get("id", 0))))
+	navigator.register("calendar", func(args: Dictionary) -> void: show_calendar(args))
+
+
+## The season calendar (D-077 M6): month, week and day views of any team, its conference or the league, the day's scoreboard and what
+## happened, and the coming events. Changing the date, view, team or filters rebuilds it in place (the back stack keeps one calendar).
+func show_calendar(args: Dictionary = {}) -> void:
+	var team: FcTeam = controller.state.world.teams.get_by_id(controller.state.user_team_id)
+	var box := _reset("Season calendar", {"id": "calendar", "skin_props": FcModeSkin.franchise(team.branding.primary_color if team != null else ""),
+		"back": navigator.stack_back(), "header": {"kind": "none"}})
+	var bar := HBoxContainer.new()
+	bar.add_child(FcButton.make("Back", FcButton.Variant.GHOST, func() -> void: go_back(), "chevron-left"))
+	box.add_child(bar)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var screen := FcCalendarScreen.build(_owner_ctx(), args, {
+		"go": func(next: Dictionary) -> void: navigator.replace("calendar", next),
+		"open_game": func(id: int) -> void: navigator.open("game", {"id": id}),
+	})
+	screen.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	screen.name = "CalendarScreen"
+	scroll.add_child(screen)
+	box.add_child(scroll)
 
 
 ## The Game Center of one game (D-077 M5): preview before, summary after, and the actions the stored data allows (FcGameAvailability).
@@ -1494,6 +1517,7 @@ func show_dashboard() -> void:
 				actions.add_child(FcButton.make("Begin Offseason (draft, contracts, free agency)", FcButton.Variant.PRIMARY, on_next_season))
 			else:
 				actions.add_child(FcButton.make("Start Next Season (offseason)", FcButton.Variant.PRIMARY, on_next_season))
+	actions.add_child(FcButton.make("Calendar", FcButton.Variant.SECONDARY, func() -> void: navigator.open("calendar", {})))
 	actions.add_child(FcUiTables.button("Save", on_save))
 	if controller.state.mode == FcGameState.MODE_OWNER:
 		actions.add_child(FcUiTables.button("Help", start_tutorial))

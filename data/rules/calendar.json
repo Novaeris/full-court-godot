@@ -1,0 +1,14 @@
+{
+	"schema": 1,
+	"kind": "calendar",
+	"note": "Dates of the season's events (D-077 decision 2). Regular-season events are placed by the fraction of the regular season's days that has passed, so any league size or season length works; offseason events are days after the season's last game. Edited through Creator Studio drafts.",
+	"training_camp_days_before": 25,
+	"all_star_fraction": 0.55,
+	"trade_deadline_fraction": 0.62,
+	"offseason": {
+		"draft_lottery": 10,
+		"draft": 21,
+		"free_agency": 28,
+		"owners_meeting": 35
+	}
+}

@@ -230,6 +230,14 @@ func _build_screen() -> void:
 		if target != null:
 			_app.navigator.open("game", {"id": target.id})
 		return
+	if _screen == "owner_calendar":   # the season calendar (D-077 M6); tab=week|day|league picks the view or the league scope
+		var args := {}
+		if _tab == "week" or _tab == "day":
+			args["view"] = _tab
+		if _tab == "league":
+			args["scope"] = "league"
+		_app.navigator.open("calendar", args)
+		return
 	if _screen == "owner_gameday":
 		var preview := FcGameDay.for_owner(_app.controller)
 		if not preview.is_empty():

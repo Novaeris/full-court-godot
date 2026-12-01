@@ -128,7 +128,7 @@ func play_playoff_day(season: FcSeason, rng: FcRng) -> int:
 	var po := season.playoffs
 	if season.status != FcSeason.Status.PLAYOFFS or po == null:
 		return 0
-	var day := season.total_days() + PLAYOFF_GAP_DAYS + po.day
+	var day := season.next_playoff_day()
 	var played := 0
 	var any_finished := false
 	_day_injuries = []
@@ -183,7 +183,7 @@ func finish_season(season: FcSeason) -> void:
 	season.status = FcSeason.Status.COMPLETE
 	_world.record_career(season)
 	_record_ratings(season.year)
-	var end_day := season.total_days() + PLAYOFF_GAP_DAYS + (season.playoffs.day if season.playoffs != null else 0)
+	var end_day := FcLeagueCalendar.last_game_day(season)
 	var end_date := season.date_of_day(end_day)
 	_world.add_news(end_date, "champion", "%s are the %d-%02d champions, beating %s" % [_world.team_display_name(season.champion_id), season.year, (season.year + 1) % 100, _world.team_display_name(season.runner_up_id)], season.champion_id)
 	if season.awards.has("mvp"):

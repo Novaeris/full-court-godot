@@ -58,8 +58,25 @@ func date_of_day(day: int) -> FcDate:
 	return start_date.add_days(day)
 
 
+## The number of days of the REGULAR season (its last game day + 1). Playoff games are left out: they are added to `games` as they are
+## played, and counting them made every playoff day push the next one further out (D-077 M6 fix: playoff dates drifted about a week per
+## playoff day; results were never affected).
 func total_days() -> int:
-	return FcScheduleBuilder.length_in_days(games) if not games.is_empty() else 0
+	var last := -1
+	for g in games:
+		if g.series == 0:
+			last = maxi(last, g.day)
+	return last + 1
+
+
+## The day number of the playoffs' next day: PLAYOFF_GAP_DAYS after the regular season, one day per playoff day, and never before the
+## day after the last playoff game already stored (saves made before the fix keep their dates in order).
+func next_playoff_day() -> int:
+	var day := total_days() + FcSeasonEngine.PLAYOFF_GAP_DAYS + (playoffs.day if playoffs != null else 0)
+	for g in games:
+		if g.series > 0:
+			day = maxi(day, g.day + 1)
+	return day
 
 
 ## True once the detailed games and statistics have been dropped (see archive()).
