@@ -43,9 +43,9 @@ static func build(box: VBoxContainer, slots: Array, actions: Dictionary, options
 	box.add_child(scroll)
 	_header(page, compact)
 	var warning := str(options.get("content_warning", ""))
-	if warning != "":
-		var warn := FcUiTables.label(warning, FcUiTokens.TYPE_SMALL)
-		warn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if warning != "":   # a content problem stays on the page until it is fixed (FcBanner, D-079 U7)
+		var warn := FcBanner.new(FcBanner.Kind.WARNING, "Some game content could not be loaded", warning)
+		warn.name = "ContentWarning"
 		page.add_child(warn)
 	# the two columns: the main one (play) and the side one (news, recent activity). A flow: side by side on a wide window, the side column
 	# below the main one when they do not fit (and always on a compact layout)
@@ -83,7 +83,7 @@ static func build(box: VBoxContainer, slots: Array, actions: Dictionary, options
 			break
 	if latest != null:
 		result["continue_button"] = _continue_card(main, latest, actions, compact)
-	main.add_child(_caption("New game" if latest != null else "Choose how you want to play"))
+	main.add_child(FcSectionHeader.new("New game" if latest != null else "Choose how you want to play"))
 	result["mode_cards"] = _mode_cards(main, actions, compact)
 	if not slots.is_empty():
 		result["save_cards"] = _saved_games(main, slots, actions, options, compact)
@@ -188,7 +188,7 @@ static func _mode_cards(page: VBoxContainer, actions: Dictionary, compact: bool)
 
 
 static func _saved_games(page: VBoxContainer, slots: Array, actions: Dictionary, options: Dictionary, compact: bool) -> Array:
-	page.add_child(_caption("Saved games"))
+	page.add_child(FcSectionHeader.new("Saved games"))
 	var grid := HFlowContainer.new()
 	grid.add_theme_constant_override("h_separation", FcUiTokens.SPACE_3)
 	grid.add_theme_constant_override("v_separation", FcUiTokens.SPACE_2)

@@ -1,0 +1,13 @@
+{
+	"_comment": "Short tips shown on the loading card (D-079 U7). Each must be true of the current build. One is picked per long action.",
+	"tips": [
+		"Ctrl+Tab (or the right shoulder button) moves to the next section; Ctrl+Shift+Tab goes back.",
+		"The suggested ticket price is the one that just fills your arena today. Check it each season.",
+		"Hire a general manager and tick the areas you want handled: contracts, the draft, free agency, trades or injuries.",
+		"Staff chemistry changes how fast your players develop. Big egos in one office clash.",
+		"In Career Mode, development points raise attributes up to your potential; skill points unlock badges.",
+		"Dynasty card ratings never change: build your lineup around the cards you own.",
+		"Escape goes back one screen, or closes the dialog on top.",
+		"The calendar shows the whole league month by month, with your games highlighted."
+	]
+}

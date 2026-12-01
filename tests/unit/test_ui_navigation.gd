@@ -182,3 +182,50 @@ func test_page_opened_fires_for_code_and_player_changes_alike() -> void:
 	pages.tab_button(1).pressed.emit()
 	pages.current_tab = 1
 	assert_eq(seen, [2, 1], "every real change, from code or a click, and no repeat for the same page")
+
+
+# --- U7: banner, section header, loading card -----------------------------------------------------------------------------------
+
+func test_a_banner_has_an_icon_per_kind_and_its_actions_work() -> void:
+	var hits := {"action": 0, "dismissed": 0}
+	var banner := FcBanner.new(FcBanner.Kind.WARNING, "Some content could not be loaded", "The bundled release is used.", "Retry", true)
+	banner.action_pressed.connect(func() -> void: hits["action"] += 1)
+	banner.dismissed.connect(func() -> void: hits["dismissed"] += 1)
+	host.add_child(banner)
+	assert_eq(banner.title_label.text, "Some content could not be loaded")
+	assert_true(banner.body_label.visible)
+	banner.action_button.pressed.emit()
+	(banner.find_child("Dismiss", true, false) as Button).pressed.emit()
+	assert_eq(hits, {"action": 1, "dismissed": 1})
+	var icons := {}
+	for k in FcBanner.ICONS:
+		icons[FcBanner.ICONS[k]] = true
+	assert_eq(icons.size(), 4, "each kind has its own icon, so meaning never rests on colour alone")
+	assert_true(FcBanner.tone_color(FcBanner.Kind.ERROR) == FcUiTokens.DANGER)
+
+
+func test_a_banner_without_body_or_buttons_stays_minimal() -> void:
+	var banner := FcBanner.new(FcBanner.Kind.INFO, "Saved.")
+	host.add_child(banner)
+	assert_true(not banner.body_label.visible and banner.action_button == null and banner.find_child("Dismiss", true, false) == null)
+
+
+func test_a_section_header_capitalises_and_offers_its_action() -> void:
+	var hits := {"n": 0}
+	var header := FcSectionHeader.new("Saved games", "See all", func() -> void: hits["n"] += 1)
+	host.add_child(header)
+	assert_eq(header.text(), "SAVED GAMES")
+	assert_true(header.find_child("Rule", true, false) != null)
+	header.action_button.pressed.emit()
+	assert_eq(hits["n"], 1)
+
+
+func test_the_loading_card_shows_a_tip_from_the_data_file() -> void:
+	var tips := FcLoadingOverlay.load_tips()
+	assert_true(tips.size() >= 4, "the tips file has tips")
+	var overlay := FcLoadingOverlay.new("Simulating the season...", 2)
+	host.add_child(overlay)
+	assert_eq(overlay.tip_label.text, "Tip: " + str(tips[2]))
+	assert_true(overlay.find_child("LoadingCard", true, false) != null)
+	assert_eq(overlay.loading.message_label.text, "Simulating the season...")
+	overlay.free()

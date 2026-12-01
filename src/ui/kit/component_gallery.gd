@@ -551,7 +551,7 @@ func _section_franchise() -> void:
 
 ## The persistent navigation of the UI/UX overhaul (D-079 E): the top bar with its breadcrumb and the side rail of a mode's sections.
 func _section_navigation() -> void:
-	var s := _section("Navigation", "Top bar (breadcrumb, status, actions) and the section rail. The rail turns into tabs below 980 px or on touch. SAMPLE pages.")
+	var s := _section("Navigation", "Top bar (breadcrumb, status, actions), the section rail (tabs below 980 px or on touch), section headers and notification banners. SAMPLE pages.")
 	var bar := FcTopBar.new().setup([["Owner", func() -> void: pass], ["Harbor Kings"], ["Finances"]], "2026-11-19  ·  Season 2026-27  ·  Regular season")
 	bar.add_action(FcButton.make("Next Day", FcButton.Variant.GHOST))
 	bar.add_action(FcButton.make("Game day", FcButton.Variant.PRIMARY, Callable(), "play"))
@@ -565,6 +565,14 @@ func _section_navigation() -> void:
 		pages.add_page(label, str(item[0]), str(item[1]), str(item[2]))
 	pages.current_tab = 4
 	s.add_child(pages)
+	s.add_child(FcSectionHeader.new("Section header", "See all"))
+	var banners := VBoxContainer.new()
+	banners.add_theme_constant_override("separation", FcUiTokens.SPACE_2)
+	banners.add_child(FcBanner.new(FcBanner.Kind.INFO, "A decision is waiting", "Answer it before you play on. SAMPLE text."))
+	banners.add_child(FcBanner.new(FcBanner.Kind.SUCCESS, "Contract signed", "", "", true))
+	banners.add_child(FcBanner.new(FcBanner.Kind.WARNING, "Some game content could not be loaded", "The bundled release is used instead. SAMPLE text.", "Retry"))
+	banners.add_child(FcBanner.new(FcBanner.Kind.ERROR, "The save could not be written", "", "", true))
+	s.add_child(_captioned("Notification banners", banners, true))
 
 
 ## The Franchise Experience set (D-077): every value below is a SAMPLE made up for this page.
