@@ -87,7 +87,12 @@ It is tested on a real v4 save (`tests/fixtures/save_v4_owner.sav`, written by `
   - Career blockers
 - **Other teams' games:** "auto-sim non-user games" can be turned off to stop on every day that has games.
 
-## Offseason dates (M9)
+## Offseason dates (D-080 N4, built)
+- `FcLeagueCalendar.offseason_days` places the owners' meeting, the draft lottery, the draft and free agency on their month-days in `data/rules/calendar.json` (the dates the offseason code writes on its moves), each at least a day after the last game and after the event before it.
+- `FcGameController._update_date` moves the date to the stage's event when the meeting, the draft or the free-agency window opens, and never backwards.
+- The All-Star game (`FcAllStar`) is played on the All-Star day after that day's games, once (ledger key `event:<season>:all_star`), from the day's `allstar` random stream.
+
+## Offseason dates (M9, original plan)
 - `offseason_stage` stays the state machine.
 - The calendar gives each stage a date measured from finals day.
 - On offseason days with no games the date still moves forward.

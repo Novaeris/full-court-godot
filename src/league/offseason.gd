@@ -310,7 +310,9 @@ func prepare_draft(league_id: int, finished: FcSeason, new_year: int, rng: FcRng
 			missed.append(t)
 	missed.reverse()
 	qualified.reverse()
+	var before_lottery := missed.duplicate()
 	missed = FcDraftLottery.order(missed, rules.draft, rng.fork("lottery"))
+	_lottery_news(finished, before_lottery, missed)
 	order.append_array(missed)
 	order.append_array(qualified)
 	var total_picks := team_ids.size() * DRAFT_ROUNDS
@@ -320,6 +322,31 @@ func prepare_draft(league_id: int, finished: FcSeason, new_year: int, rng: FcRng
 	for p in prospects:
 		available.append(p.id)
 	return {"year": new_year, "order": order, "total": total_picks, "next": 1, "available": available, "results": [], "workouts": []}
+
+
+## The draft lottery as league news (D-080 N4): who won the top picks and, when the lottery moved a club, from which place it came.
+## Dated on the calendar's lottery day. Built from the order before and after the lottery, nothing else.
+func _lottery_news(finished: FcSeason, before: Array, after: Array) -> void:
+	if after.is_empty():
+		return
+	var date := FcLeagueCalendar.offseason_date(finished, FcLeagueCalendar.LOTTERY)
+	if date == null:
+		date = finished.date_of_day(FcLeagueCalendar.last_game_day(finished) + 1)
+	var parts: Array[String] = []
+	var places := ["first", "second", "third"]
+	for i in mini(3, after.size()):
+		var tid := int(after[i])
+		var was := before.find(tid)
+		parts.append("%s %s%s" % [world.team_display_name(tid), "pick " + str(places[i]) if i > 0 else "win the first pick",
+			(" (up from %s)" % _ordinal(was + 1)) if was > i else ""])
+	world.add_news(date, "draft", "Draft lottery: " + "; ".join(parts), int(after[0]))
+
+
+static func _ordinal(n: int) -> String:
+	var suffix := "th"
+	if n % 100 < 11 or n % 100 > 13:
+		suffix = {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
+	return "%d%s" % [n, suffix]
 
 
 func draft_complete(ds: Dictionary) -> bool:

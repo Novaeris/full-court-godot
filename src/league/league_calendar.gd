@@ -31,9 +31,10 @@ static func config() -> Dictionary:
 	if _config.is_empty():
 		var parsed = FcChecks.parse_json(FileAccess.get_file_as_string(PATH))
 		_config = parsed if parsed is Dictionary else {}
-		if not _config.has("offseason"):
+		if not _config.has("offseason_dates"):
 			_config = {"training_camp_days_before": 25, "all_star_fraction": 0.55, "trade_deadline_fraction": 0.62,
-				"offseason": {"draft_lottery": 10, "draft": 21, "free_agency": 28, "owners_meeting": 35}}
+				"offseason_order": [MEETING, LOTTERY, DRAFT, FREE_AGENCY],
+				"offseason_dates": {MEETING: "06-10", LOTTERY: "06-15", DRAFT: "06-25", FREE_AGENCY: "07-01"}}
 	return _config
 
 
@@ -78,13 +79,36 @@ static func events(season: FcSeason) -> Array:
 	if season.status == FcSeason.Status.COMPLETE:
 		var end_day := last_game_day(season)
 		add.call(SEASON_END, "Season ends: champions crowned", end_day, "gold", true)
-		var off: Dictionary = cfg["offseason"]
-		add.call(LOTTERY, "Draft lottery", end_day + int(off["draft_lottery"]), "info", true)
-		add.call(DRAFT, "The draft", end_day + int(off["draft"]), "primary", true)
-		add.call(FREE_AGENCY, "Free agency opens", end_day + int(off["free_agency"]), "success", true)
-		add.call(MEETING, "Owners' meeting", end_day + int(off["owners_meeting"]), "neutral", false)
+		var titles := {MEETING: ["Owners' meeting", "neutral", false], LOTTERY: ["Draft lottery", "info", true], DRAFT: ["The draft", "primary", true],
+			FREE_AGENCY: ["Free agency opens", "success", true]}
+		var days := offseason_days(season)
+		for kind in days:
+			add.call(kind, str(titles[kind][0]), int(days[kind]), str(titles[kind][1]), bool(titles[kind][2]))
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["day"]) < int(b["day"]))
 	return out
+
+
+## The offseason events of a finished season as {kind: day number}: each on its month-day (`offseason_dates`) in the year after the season
+## starts, but at least one day after the last game and after the event before it (`offseason_order`), so the order always holds.
+static func offseason_days(season: FcSeason) -> Dictionary:
+	var cfg := config()
+	var out := {}
+	var previous := last_game_day(season)
+	for kind in cfg["offseason_order"]:
+		var md := str(cfg["offseason_dates"].get(kind, "07-01")).split("-")
+		var fixed := FcDate.new(season.year + 1, int(md[0]), int(md[1]))
+		var day := maxi(previous + 1, season.start_date.days_until_date(fixed))
+		out[str(kind)] = day
+		previous = day
+	return out
+
+
+## The date of one offseason event of a finished season (null when the season is not finished or the kind is unknown).
+static func offseason_date(season: FcSeason, kind: String) -> FcDate:
+	if season.status != FcSeason.Status.COMPLETE:
+		return null
+	var days := offseason_days(season)
+	return season.date_of_day(int(days[kind])) if days.has(kind) else null
 
 
 ## The day of the season's last played game (the regular season's last day when no game was played after it).

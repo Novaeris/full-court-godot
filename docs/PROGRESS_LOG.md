@@ -3,6 +3,9 @@
 Newest first. Written so someone returning after a break can see where things stand. This is a dated history: an entry describes the state on its date. **For what is built now, see [FEATURE_MATRIX.md](FEATURE_MATRIX.md); for current test totals, see [TESTING.md](TESTING.md).**
 The repository was published to GitHub on 2026-11-17 at the founder's request (public: https://github.com/Novaeris/full-court-godot, remote `origin`, branch `main`). Commits are pushed when the founder asks (the 2026-12-01 plan asks for a push after every milestone).
 
+## 2026-12-01: N4, the season lifecycle
+The All-Star break now has a real game: the best healthy players of each conference play each other on the All-Star day, with an All-Star MVP. It is an exhibition, so it changes no standings, statistics or injuries. The draft lottery is announced on its day (who won the top picks and who moved up). The offseason calendar now matches what the game does, in order: owners' meeting, lottery, draft, free agency; the game's date moves to each step and never goes backwards. A test plays two full seasons through the clock with the integrity check after every single day and a save and reload at every phase.
+
 ## 2026-12-01: N3, the Full Court Network
 A new Network screen (Owner: the rail's Network entry; Career: the Season tab) collects the league's stories in one place: the latest scores with each game's top scorer, trades and signings, injuries, awards, streaks and milestones, with the most important story first and your club's stories raised. Every story is a stored news item, transaction or played game; opening one goes to its game, player or club. Beside it: power rankings with movement since last week, the MVP race and an archive of every finished season. The news now keeps 1,200 items instead of 300 so a full season of stories fits.
 

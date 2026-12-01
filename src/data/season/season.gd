@@ -31,6 +31,9 @@ var final_standings: Array = []
 var awards: Dictionary = {}
 ## The playoff bracket and series (see FcPlayoffs); null until the playoffs start.
 var playoffs: FcPlayoffs = null
+## The All-Star game's summary (FcAllStar, D-080 N4), {} until it is played. An exhibition: nothing of it is in the standings or statistics.
+## Additive: a save made before it loads with {} (the injury-history precedent), and archiving keeps it.
+var all_star: Dictionary = {}
 ## The draft held after this season: [[round, pick, team id, player id, original team id], ...]
 ## (the team that made the pick can differ from the one the pick was created for after a pick trade).
 var draft: Array = []
@@ -182,8 +185,23 @@ func to_dict() -> Dictionary:
 		"playoffs": playoffs.to_dict() if playoffs != null else {},
 		"draft": draft.duplicate(true), "recent_boxes": recent_boxes.duplicate(true),
 		"archived": archived, "day_log": _day_log_for_json(), "followed": followed.duplicate(),
-		"followed_boxes": followed_boxes.duplicate(true), "game_logs": _game_logs_for_json(),
+		"followed_boxes": followed_boxes.duplicate(true), "game_logs": _game_logs_for_json(), "all_star": all_star.duplicate(true),
 	}
+
+
+## JSON turns every number into a float: the All-Star summary is whole numbers and ids, so they are made integers again.
+static func _clean_all_star(raw: Variant) -> Dictionary:
+	if not (raw is Dictionary) or (raw as Dictionary).is_empty():
+		return {}
+	var d: Dictionary = raw
+	var rosters: Array = []
+	for side in d.get("rosters", []):
+		rosters.append((side as Array).map(func(v: Variant) -> int: return int(v)))
+	var top: Array = []
+	for row in d.get("top", []):
+		top.append((row as Array).map(func(v: Variant) -> int: return int(v)))
+	return {"day": int(d.get("day", 0)), "date": str(d.get("date", "")), "names": (d.get("names", []) as Array).map(func(v: Variant) -> String: return str(v)),
+		"scores": (d.get("scores", []) as Array).map(func(v: Variant) -> int: return int(v)), "rosters": rosters, "top": top, "mvp": int(d.get("mvp", 0))}
 
 
 func _day_log_for_json() -> Dictionary:
@@ -224,6 +242,7 @@ static func from_dict(d: Dictionary) -> FcSeason:
 	s.playoff_stats = FcSeasonStats.from_dict(d.get("playoff_stats", {}))
 	s.champion_id = int(d.get("champion_id", 0))
 	s.archived = bool(d.get("archived", false))
+	s.all_star = _clean_all_star(d.get("all_star", {}))
 	var raw_days = d.get("day_log", {})
 	if raw_days is Dictionary:
 		for key in raw_days:

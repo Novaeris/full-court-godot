@@ -175,6 +175,7 @@ func advance_day() -> int:
 			if state.mode == FcGameState.MODE_OWNER and state.delegation["injuries"]:
 				_gm_cover_injuries(s)
 			_league_activity(s, day, date)
+			_all_star_game(s, day, date)
 			_log_transactions(s, day, txn_before)
 			if s.regular_season_complete():
 				engine.start_playoffs(s)
@@ -207,6 +208,27 @@ func _league_activity(s: FcSeason, day: int, date: FcDate) -> void:
 				state.world.add_news(date, "award", "%s (%s) is the Player of the Week: %d points, %d rebounds and %d assists in %d game%s" % [
 					state.world.player_name(int(best["player"])), state.world.teams.get_by_id(int(best["team"])).identity.abbreviation,
 					int(best["points"]), int(best["rebounds"]), int(best["assists"]), int(best["games"]), "" if int(best["games"]) == 1 else "s"], int(best["team"]))
+
+
+## The All-Star game (D-080 N4), played once on the All-Star day after that day's games, from the day's own random stream. It changes no
+## standings or statistics; its summary is kept in the season and announced.
+func _all_star_game(s: FcSeason, day: int, date: FcDate) -> void:
+	var key := "event:%d:all_star" % s.year
+	if day != FcLeagueCalendar.all_star_day(s) or state.ledger_has(key):
+		return
+	var summary := FcAllStar.play(state.world, s, day, day_rng("allstar", day))
+	state.ledger_mark(key, date.to_iso())
+	if summary.is_empty():
+		return
+	s.all_star = summary
+	var w := state.world
+	var winner := 0 if int(summary["scores"][0]) > int(summary["scores"][1]) else 1
+	var mvp_points := 0
+	for row in summary["top"]:
+		if int(row[0]) == int(summary["mvp"]):
+			mvp_points = int(row[1])
+	w.add_news(date, "award", "%s is the All-Star MVP as the %s beat the %s %d-%d%s" % [w.player_name(int(summary["mvp"])), summary["names"][winner], summary["names"][1 - winner],
+		int(summary["scores"][winner]), int(summary["scores"][1 - winner]), (" (%d points)" % mvp_points) if mvp_points > 0 else ""])
 
 
 ## Adds the transactions made on a day to that day's log (`t`), so the calendar and the daily report can show them.
@@ -329,6 +351,7 @@ func begin_offseason() -> Dictionary:
 	state.agreed_terms.clear()
 	state.draft_state = offseason.prepare_draft(league_id, finished, finished.year + 1, state.rng.fork("draft"))
 	state.offseason_stage = 2
+	_update_date()
 	_draft_advance_to_user()
 	if state.delegation["draft"] and state.offseason_stage == 2:
 		_gm_log.append("Your general manager ran the draft.")
@@ -351,8 +374,15 @@ func _update_date() -> void:
 			state.current_date = s.date_of_day(s.next_day)
 		FcSeason.Status.PLAYOFFS:
 			state.current_date = s.date_of_day(s.next_playoff_day())
-		FcSeason.Status.COMPLETE:
-			state.current_date = s.date_of_day(FcLeagueCalendar.last_game_day(s) + 1)
+		FcSeason.Status.COMPLETE:   # the offseason (D-080 N4): the date follows its stage on the calendar and never goes back
+			var d := s.date_of_day(FcLeagueCalendar.last_game_day(s) + 1)
+			var kind: String = {3: FcLeagueCalendar.MEETING, 4: FcLeagueCalendar.MEETING, 2: FcLeagueCalendar.DRAFT, 1: FcLeagueCalendar.FREE_AGENCY}.get(state.offseason_stage, "")
+			if kind != "":
+				var event := FcLeagueCalendar.offseason_date(s, kind)
+				if event != null:
+					d = event
+			if state.current_date == null or d.to_iso() > state.current_date.to_iso() or state.current_date.to_iso() < s.start_date.to_iso():
+				state.current_date = d
 
 
 # --- information for screens ----------------------------------------------------------
@@ -710,6 +740,7 @@ func open_meeting() -> bool:
 	var points := FcOwnersMeeting.influence_income(owner_reputation(), finance.market_factor(state.world.cities.get_by_id(team.city_id)))
 	state.meeting = {"year": state.current_season, "items": items, "votes": {}, "lobbied": {}, "influence": points, "proposed": false}
 	state.offseason_stage = 3
+	_update_date()
 	return true
 
 
@@ -865,6 +896,7 @@ func close_meeting() -> Array:
 	if expansion_approved:
 		state.expansion = {"year": state.current_season, "protected": FcExpansion.new(state.world, league_id).default_protected(state.user_team_id, state.current_season)}
 		state.offseason_stage = 4
+		_update_date()
 	return results
 
 
@@ -1353,6 +1385,7 @@ func _draft_finish() -> void:
 	_report_so_far.merge(off.run_after_draft(league_id, finished, state.rng))
 	state.draft_state = {}
 	state.offseason_stage = 1
+	_update_date()
 	if state.mode == FcGameState.MODE_OWNER and state.delegation["trades"]:
 		_gm_trades()
 	if state.mode == FcGameState.MODE_OWNER and state.delegation["free_agency"]:
