@@ -3,7 +3,7 @@ extends PanelContainer
 ## The broadcast graphic strip (master plan B2b): one title line and one detail line with a team-coloured edge, shown over the court for
 ## the most important item of the current event (FcBroadcastGraphics). It only DISPLAYS an item; it decides nothing and holds no game state.
 ## It never takes the mouse, so the court, the feed and every control underneath still work, and with reduced motion it simply appears.
-## The same component sits over the 2D court today and over a 3D viewport later (it is a Control, not part of the court drawing).
+## It sits over the court (it is a Control, not part of the court drawing).
 
 var _title := Label.new()
 var _detail := Label.new()

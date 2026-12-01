@@ -6,6 +6,7 @@ The developer is a solo, beginner programmer. Explain decisions in plain languag
 
 ## Established decisions (do not change without the user's explicit approval)
 - Engine: Godot 4.7 standard (NOT .NET). Language: GDScript. Renderer: gl_compatibility (mobile-friendly).
+- Presentation is 2D and 2.5D only (D-078, 2026-11-30): no 3D scenes, models, Blender pipeline or 3D rendering. The replay is the 2D court (broadcast projection and flat view); portraits are drawn in 2D.
 - Platforms (D-030): PC (Windows first, Mac later) will host all three modes; **mobile (Android/iOS) is for Dynasty Mode only**. Owner and Career screens are designed for desktop (mouse, big windows); only Dynasty needs touch layouts. Architecture still must not block Mac/Android/iOS.
 - Modes (defined by the founder 2026-11-16, see D-029): THREE modes. **Owner Mode** (built first): control every operation of a franchise, simulated for up to 50 years; cannot be lost, but the owner can transfer to another team like changing jobs; randomized players. **Career Mode**: create one player and take them through an RPG-style career (about 20 years); randomized players. **Dynasty Mode**: a card-collecting game inspired by NBA 2K MyTeam with static, hand-made players (the founder will supply them) and some paid features. Owner Mode and Career Mode are built and playable (Career: `docs/CAREER_MODE_PLAN.md`); Dynasty Mode is built (offline, D-043 to D-046, `docs/DYNASTY_MODE_PLAN.md`): extend it only through its domain services. Career is a complete single-player game that gains an optional online layer (D-066: 5v5 and 3v3 with the created player); Owner gains optional shared-league multiplayer (one host); Dynasty is online-first. Online is not built yet beyond local foundations. Owner and Career share the simulation/league core.
 - Free-to-play, no pay-to-win. No monetization code until there is a clear reason.
@@ -34,9 +35,7 @@ The developer is a solo, beginner programmer. Explain decisions in plain languag
 - `src/...`     Further modules are added only when they hold real code (see docs/ARCHITECTURE.md).
 - `tests/`      Automated tests. `tests/unit/test_*.gd`; base class `FcTestCase`.
 - `tools/`      Dev scripts (test runner wrapper, later: season stress-test).
-- `src/ui/broadcast3d/`  The 3D replay (D-070, D-072): generated skinned players (`FcBodyBuilder`), the pose library and retarget layer, imported GLB players, clips, ball, court, hoop, arena. Presentation only: it reads the replay and never changes a game.
-- `tools/blender/` + `data/player_pipeline/` + `assets/players/` + `assets/animations/`  The Blender player and animation pipeline (docs/development/). GLB is the interchange format; `FcPlayerModelValidator` is the gate.
-- `.mcp.json` + `.claude/skills/`  Project MCP servers (Godot, Blender; pinned, no credentials) and project skills (`full-court-verify`, `blender-player-pipeline`). Check an MCP server with `python tools/mcp/probe_mcp.py <name>`.
+- `.mcp.json` + `.claude/skills/`  Project MCP server (Godot; pinned, no credentials) and project skill (`full-court-verify`). Check an MCP server with `python tools/mcp/probe_mcp.py <name>`.
 - `tools/validate_project.gd`  Whole-project validation (compile errors, broken resources, unimported assets, invalid JSON, audio data, player models, clips). Exit code 0 is required; CI runs it.
 - `docs/`       Living documentation. Update it in the same change as the code.
 
@@ -74,5 +73,5 @@ The developer is a solo, beginner programmer. Explain decisions in plain languag
 - Do not delete or overwrite important files without explaining why and getting approval.
 
 ## Docs to keep current
-docs/development/ holds the AI toolkit, MCP, asset production and animation pipeline documents: update them in the same change as the tools they describe.
+docs/development/ holds the AI toolkit and MCP documents: update them in the same change as the tools they describe.
 GAME_DESIGN.md, ARCHITECTURE.md, ROADMAP.md, DECISIONS.md, TESTING.md in `docs/`, plus FEATURE_MATRIX.md (the one place that says what is built, with test evidence: update it in the same change as the feature) and INTEGRATION_AUDIT.md (cross-mode findings). Current test totals live ONLY in TESTING.md; other docs link to it and never copy numbers.

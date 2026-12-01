@@ -223,7 +223,7 @@ func _draw_flat() -> void:
 
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():
-		return   # the 3D view drives the shared camera while it is showing
+		return   # a hidden court does not move its camera
 	rig.reduced = FcMotion.reduced
 	if rig.advance(delta) and broadcast_view:
 		queue_redraw()

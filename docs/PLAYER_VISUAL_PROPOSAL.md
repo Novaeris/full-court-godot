@@ -1,5 +1,7 @@
 # Player portraits and the Dynasty visual experience: investigation, proposal and implementation record (D-059, IMPLEMENTED)
 
+> **2026-11-30 (D-078):** 3D was dropped, so option 3 (stylised 3D portraits) and the 3D-rendered portrait path (`FcPlayerRender`) are gone. Portraits stay procedural 2D; a stylised illustrated look is the next step.
+
 Status: **IMPLEMENTED (D-059, approved by the founder from the contact sheets and prototypes).** Sections 1 to 11 below are the original proposal and are kept as the record of why; section 0 is what was built, measured and what still needs a person.
 
 ## 0. Implementation record (the approved milestone)

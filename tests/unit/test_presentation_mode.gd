@@ -18,7 +18,7 @@ func test_the_three_modes_have_different_layouts() -> void:
 func test_broadcast_is_immersive_and_analysis_is_informative() -> void:
 	var b := FcPresentationMode.layout(FcPresentationMode.BROADCAST)
 	assert_eq(b["camera"], "auto")
-	assert_eq(b["view"], "3d")
+	assert_eq(b["view"], "broadcast")
 	for p in [FcPresentationMode.P_FEED, FcPresentationMode.P_CAMERA, FcPresentationMode.P_LINEUPS, FcPresentationMode.P_TEAMS, FcPresentationMode.P_ROSTERS]:
 		assert_true(not bool(b["panels"][p]), "broadcast hides %s" % p)
 	var a := FcPresentationMode.layout(FcPresentationMode.ANALYSIS)

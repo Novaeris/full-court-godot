@@ -1,5 +1,7 @@
 # Broadcast Presentation Overhaul — Pass 2 (M1–M8)
 
+> **2026-11-30 (D-078):** all 3D was removed. Every 3D item in this plan (3D court, arena, crowd, skinned players, 3D camera poses) is history; the 2D replay is the only picture.
+
 ## Context
 A first broadcast programme (B0–B8, D-069/D-070, "PROGRAM COMPLETE 2026-11-23") already shipped a post-game replay viewer: event timeline, graphics strip, camera director/rig, 2D + reduced 3D viewer, reconstruction, audio cues, caption commentary, highlights, lineup card. The new brief turns this "developer replay tool" into a TV-style broadcast. This plan EXTENDS those classes; nothing is rebuilt. Decisions taken with the founder: (1) "close-up" = medium shot at the 28 ft 3D minimum plus a 2D spotlight graphic (D-070 unchanged); (2) shot clock/stoppages are presentation-only, labelled "reconstructed", no sim or save change, no fake timeouts; (3) commit + push each milestone.
 

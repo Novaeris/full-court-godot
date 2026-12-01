@@ -1,6 +1,6 @@
 extends SceneTree
-## Whole-project validation: GDScript compile errors, broken scenes and resources, missing or unimported assets, invalid JSON, invalid player models and
-## animation clips that do not fit the player rig. Exit code 0 = clean, 1 = problems (listed). Used locally and by CI (.github/workflows/ci.yml).
+## Whole-project validation: GDScript compile errors, broken scenes and resources, missing or unimported assets, invalid JSON and audio data.
+## Exit code 0 = clean, 1 = problems (listed). Used locally and by CI (.github/workflows/ci.yml).
 ##   godot_console --headless --path . --import --quit        (once, so imports exist)
 ##   godot_console --headless --path . --script res://tools/validate_project.gd
 ## The checks themselves live in tests/support/project_validator.gd and are unit-tested on fixtures that contain each kind of breakage.

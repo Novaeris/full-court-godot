@@ -28,7 +28,7 @@ var show: Dictionary = {}
 var replay_angle: int = -1
 ## "auto", "hybrid" or "manual" (the camera rig's mode, kept here so a mode switch can restore it).
 var camera_mode: String = "hybrid"
-## "broadcast3d", "broadcast" or "flat".
+## "broadcast" or "flat".
 var view_id: String = "broadcast"
 
 

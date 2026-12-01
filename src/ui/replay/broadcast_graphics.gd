@@ -3,7 +3,7 @@ extends RefCounted
 ## What a broadcast graphic says at event `i` (master plan B2b, option A): the view models for scoring alerts, scoring runs, milestones,
 ## lead changes, the bonus, fouls, substitutions, period and final panels and clutch time. Pure: it reads the timeline and the recorded
 ## event only, so a graphic can never say something the play-by-play or the box score does not (tests/unit/test_broadcast_graphics.gd
-## checks the numbers on them against the box score). The same items drive the 2D overlay now and a 3D viewer later, so there is one
+## checks the numbers on them against the box score). The same items drive the overlay and every other consumer, so there is one
 ## implementation of every graphic.
 ##
 ## An item is {kind, title, detail, side (0 home, 1 away, -1 neutral), priority, value (the key number, for tests)}. `items_at` returns them

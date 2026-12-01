@@ -1,7 +1,6 @@
 extends FcLiveTestCase
 ## Camera direction v2 in a real scene (Broadcast pass 2, M3): the director style choice works and is remembered, an instant replay takes a
-## replay shot from a different angle each time, a notable basket gets a celebration shot, and the 3D camera glides between angles without
-## ever coming closer than 28 ft.
+## replay shot from a different angle each time, and a notable basket gets a celebration shot.
 
 const PREFS := "user://test_preferences_live_camera_direction.cfg"
 
@@ -69,24 +68,3 @@ func test_a_notable_basket_gets_a_celebration_and_an_instant_replay_a_replay_sho
 		screen.end_instant_replay()
 	assert_eq(angles.size(), 3)
 	assert_true(angles[0] != angles[1] and angles[1] != angles[2], "each instant replay looks from the next angle: %s" % str(angles))
-
-
-func test_the_3d_camera_glides_between_angles_and_keeps_its_distance() -> void:
-	var screen := await _screen()
-	await frames(2)
-	if screen.court3d == null:
-		return   # the 3D view cannot be built here: the 2D fallback is what is shown, and that is tested elsewhere
-	screen.set_mode("broadcast")
-	await frames(3)
-	var start := screen.court3d.camera_pose()
-	screen.court.rig.request(FcCameraDirector.replay_shot_for(screen.timeline, screen.current_index(), 2))   # overhead
-	var moved := false
-	for k in 40:
-		await frames(1)
-		var pose := screen.court3d.camera_pose()
-		var focus: Vector2 = screen.court.rig.camera()["focus"]
-		var d: float = (pose["position"] as Vector3).distance_to(Vector3(focus.x, FcBroadcast3DRules.LOOK_HEIGHT, focus.y))
-		assert_true(d >= FcBroadcast3DRules.MIN_DISTANCE - 0.5, "never nearer than 28 ft while gliding (%s)" % d)
-		if (pose["position"] as Vector3).distance_to(start["position"]) > 5.0:
-			moved = true
-	assert_true(moved, "the camera moved to the new angle")

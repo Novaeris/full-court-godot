@@ -13,7 +13,6 @@ const SPEEDS := [["0.25", "0.25x"], ["0.5", "0.5x"], ["1", "1x"], ["2", "2x"], [
 ## The speed an instant replay plays at: half speed, so the play can be followed.
 const INSTANT_REPLAY_SPEED := 0.5
 const VIEWS_2D := [["broadcast", "Broadcast 2D"], ["flat", "Flat view"]]
-const VIEW_3D := ["broadcast3d", "Broadcast 3D"]
 const CAMERA_MODES := [["auto", "Auto"], ["hybrid", "Auto + manual"], ["manual", "Manual"]]
 const ZOOM_STEP := 1.25
 const FILTERS := [[FcReplayModel.FILTER_ALL, "All plays"], [FcReplayModel.FILTER_KEY, "Key plays"], [FcReplayModel.FILTER_SCORING, "Scoring"]]
@@ -52,10 +51,7 @@ var stats_on: bool = false
 var lineup_card: GridContainer   # the starting lineups (FcBroadcastGraphics.lineup_card): number, name, position for each side
 var team_card: GridContainer   # the team comparison card: label, home, away (FcBroadcastGraphics.team_card_at)
 var court: FcCourtView
-var _last_bounce_sound: float = -10.0
-var court3d: FcBroadcast3DView   # null when the 3D view could not be built: the 2D court is then the only picture
-var stage: Control               # holds the 2D court, the 3D view, the graphic strip and the REPLAY badge, so the graphics sit over either
-var view_note: Label
+var stage: Control               # holds the court, the graphic strip and the REPLAY badge, so the graphics sit over the picture
 var caption: Label
 var analyst_label: Label   # the analyst and narrative lines from the commentary booth (M6)
 var announcer_label: Label   # the stadium announcer line
@@ -134,7 +130,7 @@ func setup(replay_model: FcReplayModel, team_colors: Array = [], phone: bool = f
 	timeline = FcBroadcastTimeline.build(model)
 	_build()
 	seek(model.start_index(), false)
-	set_mode(mode)   # the mode picks the view and camera: 3D by default on a desktop when it could be built; a phone keeps 2D (D-030)
+	set_mode(mode)   # the mode picks the view and camera
 	return self
 
 
@@ -174,20 +170,6 @@ func _build() -> void:
 	stage.add_child(court)
 	court.set_anchors_preset(Control.PRESET_FULL_RECT)
 	court.custom_minimum_size = Vector2.ZERO
-	court3d = FcBroadcast3DView.new()
-	if compact:   # a phone never shows 3D (D-030), so it does not even build it: no memory or start-up time spent on a view that cannot be used
-		court3d.free()
-		court3d = null
-	elif court3d.setup(model, timeline, colors):
-		court3d.rig = court.rig   # one camera rig for both views: manual control and the director carry over when switching
-		court3d.name = "Court3D"
-		stage.add_child(court3d)
-		court3d.set_anchors_preset(Control.PRESET_FULL_RECT)
-		court3d.camera_moved_by_hand.connect(func() -> void: pass)
-		court3d.ball_bounced.connect(_on_ball_bounced)
-	else:
-		court3d.free()
-		court3d = null
 	replay_badge = FcUiTables.label("REPLAY", FcUiTokens.TYPE_SMALL, true)
 	replay_badge.name = "ReplayBadge"
 	replay_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -354,18 +336,9 @@ func _camera_controls() -> Control:
 	box.name = "CameraControls"
 	box.add_theme_constant_override("h_separation", FcUiTokens.SPACE_2)
 	view_group = FcChoiceGroup.new()
-	var view_options: Array = []
-	if court3d != null:
-		view_options.append(VIEW_3D)
-	view_options.append_array(VIEWS_2D)
-	view_group.set_options(view_options, "broadcast")
+	view_group.set_options(VIEWS_2D, "broadcast")
 	view_group.selected.connect(set_view)
 	box.add_child(view_group)
-	view_note = FcUiTables.label("" if court3d != null else "The 3D view is not available here, so the 2D view is shown.", FcUiTokens.TYPE_SMALL)
-	view_note.theme_type_variation = "MutedLabel"
-	view_note.name = "ViewNote"
-	view_note.visible = court3d == null and not compact
-	box.add_child(view_note)
 	camera_group = FcChoiceGroup.new()
 	camera_group.set_options(CAMERA_MODES, "hybrid")
 	camera_group.selected.connect(set_camera_mode)
@@ -433,8 +406,7 @@ func set_mode(id: String) -> void:
 	mode_group.select(id)
 	var lay := FcPresentationMode.layout(id)
 	set_camera_mode(str(lay["camera"]))
-	var want_3d := str(lay["view"]) == "3d" and court3d != null and not compact
-	set_view("broadcast3d" if want_3d else ("flat" if str(lay["view"]) == "flat" and not compact else "broadcast"))
+	set_view("flat" if str(lay["view"]) == "flat" and not compact else "broadcast")
 	if prefs != null:
 		prefs.presentation_mode = id
 		prefs.save_file()
@@ -559,22 +531,14 @@ func toggle_trail() -> void:
 	court.queue_redraw()
 
 
-## Switches between the projected broadcast view and the original flat top-down court. The replay position is untouched.
+## Switches between the projected broadcast view and the flat top-down court. The replay position is untouched. Any other id (for example
+## "broadcast3d" from before the 3D view was removed, D-078) falls back to the broadcast view.
 func set_view(id: String) -> void:
-	var want_3d := id == "broadcast3d"
-	if want_3d and court3d == null:   # asked for 3D but it could not be built: stay in 2D, say so, lose nothing
+	if id != "flat":
 		id = "broadcast"
-		want_3d = false
-		view_note.text = "The 3D view is not available here, so the 2D view is shown."
-		view_note.visible = true
-	if court3d != null:
-		court3d.visible = want_3d
-	court.visible = not want_3d
 	court.set_flat(id == "flat")
 	state.view_id = id
 	view_group.select(id)
-	if want_3d:
-		court3d.show_event(_index, false)   # the replay position is the screen's: the 3D view just shows it
 
 
 ## "auto" (the director only), "hybrid" (the director, until you move the camera; it comes back after a few idle seconds) or "manual".
@@ -731,8 +695,6 @@ func seek(i: int, animate: bool = true) -> void:
 	_refresh_stats()
 	_update_team_card(_index)
 	_request_shot(not animate)
-	if court3d != null and court3d.visible:
-		court3d.show_event(_index, animate)
 	sound_caption.text = ""   # a jump or a scrub makes no sound; stepping and playing set it again
 	if not animate:
 		_reset_booth()   # a jump: what was said before is no longer "just now"
@@ -887,8 +849,6 @@ func _make_sounds(i: int) -> void:
 	var cues := FcBroadcastAudio.cues_at(timeline, i)
 	for id in cues:
 		FcAudio.cue(id)
-	if court3d != null and court3d.visible:
-		court3d.react(cues)   # the 3D crowd stands up for a cheer
 	var captions_on := FcAudio.current.prefs.sound_captions if FcAudio.current != null and is_instance_valid(FcAudio.current) else true
 	var said := booth.on_event(timeline, i, timeline.seconds_at(i))   # the analyst, the narrator and the stadium announcer (M6)
 	var line: Dictionary = said["line"]
@@ -1120,14 +1080,6 @@ func is_intro() -> bool:
 	return not state.intro.is_empty()
 
 
-## The dribbled ball hits the floor in the 3D view: a soft thump on the effects bus, at normal speed or slower, while playing, never in a rapid burst.
-func _on_ball_bounced() -> void:
-	var now := float(Time.get_ticks_msec()) / 1000.0
-	if FcBroadcastAudio.bounce_heard(now, _last_bounce_sound, speed, _playing):
-		_last_bounce_sound = now
-		FcAudio.cue(FcBroadcastAudio.CUE_BOUNCE)
-
-
 ## The player introductions (M5): the tip-off positions, then each starter in turn with a spotlight card and a close camera, visitors first.
 ## It uses the recorded starters and the reconstruction's tip-off only, then puts the replay back exactly as it was.
 func toggle_introductions() -> void:
@@ -1165,8 +1117,6 @@ func end_introductions() -> void:
 	state.intro = {}
 	tools.intro_button.text = "Player introductions"
 	spotlight.show_model({})
-	if court3d != null:
-		court3d.show_introduction(0)
 	set_process(_playing)
 	play_button.text = "Pause" if _playing else "Play"
 	seek(back, false)
@@ -1176,8 +1126,6 @@ func _show_intro_step() -> void:
 	var step: Dictionary = (state.intro["steps"] as Array)[int(state.intro["at"])]
 	spotlight.show_model(step["spotlight"])
 	court.rig.request(step["shot"], true)
-	if court3d != null:
-		court3d.show_introduction(int(step["player_id"]))
 	_make_intro_sound()
 
 
@@ -1198,8 +1146,6 @@ func _advance_intro(delta: float) -> void:
 ## A short crowd cheer as each player is announced.
 func _make_intro_sound() -> void:
 	FcAudio.cue("crowd_cheer_small")
-	if court3d != null and court3d.visible:
-		court3d.react(["crowd_cheer_small"])
 
 
 ## The replay angle: "auto" cycles main, baseline, overhead from one instant replay or reel highlight to the next; "0", "1", "2" fix it.

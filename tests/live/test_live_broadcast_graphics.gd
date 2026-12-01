@@ -67,7 +67,7 @@ func test_the_scorebug_second_line_follows_possession_fouls_and_the_bonus() -> v
 func test_the_graphic_strip_shows_the_top_item_for_every_event_and_never_takes_the_mouse() -> void:
 	var screen := await _screen()
 	await frames(2)
-	assert_eq(screen.overlay.get_parent(), screen.stage, "it sits over the picture (2D court or 3D view)")
+	assert_eq(screen.overlay.get_parent(), screen.stage, "it sits over the picture")
 	assert_eq(screen.overlay.mouse_filter, Control.MOUSE_FILTER_IGNORE)
 	var shown := 0
 	for i in range(0, screen.model.size(), 11):

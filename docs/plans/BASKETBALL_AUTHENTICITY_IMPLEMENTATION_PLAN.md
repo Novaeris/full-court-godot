@@ -1,5 +1,7 @@
 # Basketball authenticity: implementation plan (from the Stage 2 audit)
 
+> **2026-11-30 (D-078):** all 3D was removed. Every 3D item in this plan (3D court, arena, crowd, skinned players, 3D camera poses) is history; the 2D replay is the only picture.
+
 Inputs: [../audits/BASKETBALL_AUTHENTICITY_AUDIT.md](../audits/BASKETBALL_AUTHENTICITY_AUDIT.md) and [../audits/BASKETBALL_DATA_INTEGRITY_MATRIX.md](../audits/BASKETBALL_DATA_INTEGRITY_MATRIX.md). This is a plan: nothing here is built yet. Constraints: no unnecessary abstraction, no new framework (extend `FcWorld.validate` and `FcContentValidator`), no save change without the safety conditions in section 4, simulation untouched.
 
 ## 1. Ownership decision: a jersey number belongs to the franchise tenure, not to `FcPlayer`

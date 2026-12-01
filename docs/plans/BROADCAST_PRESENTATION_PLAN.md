@@ -1,5 +1,7 @@
 # Broadcast presentation plan (B0: audit and design)
 
+> **2026-11-30 (D-078):** all 3D was removed. Every 3D item in this plan (3D court, arena, crowd, skinned players, 3D camera poses) is history; the 2D replay is the only picture.
+
 Direction (D-069): a premium, television-style broadcast of every watched game in Owner, Career and Dynasty: automatic, manual and hybrid cameras, professional graphics, replays and highlights, pregame, halftime and postgame production, crowd and arena audio. 3D is the aim **if** three feasibility prototypes pass limits written down before they are measured; a permanent 2D presentation is the fallback and the delivery path if 3D fails. Mobile stays 2D (D-030). The sibling plan for player numbers is [BASKETBALL_AUTHENTICITY_IMPLEMENTATION_PLAN.md](BASKETBALL_AUTHENTICITY_IMPLEMENTATION_PLAN.md). Progress is recorded in [../AUTONOMOUS_WORK_LOG.md](../AUTONOMOUS_WORK_LOG.md).
 
 ## 1. What exists (updated 2026-11-23; the text written at B0 said there was no 3D, a static score bug and no audio presentation, all of which has since been built)

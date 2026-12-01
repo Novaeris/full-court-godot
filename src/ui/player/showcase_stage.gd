@@ -3,7 +3,7 @@ extends Control
 ## Shows a player on a stage: a spotlight in the team's colour, a pedestal, and the whole player standing on it. The player is drawn from
 ## the SAME resolved visual as everywhere else (FcPlayerVisual.resolve), so the showcase never disagrees with a list or a card.
 ## Poses: the stage asks the resolver which poses exist and uses the best available. Today that is only "idle" (a gentle bob); pose sprites
-## (tier 3) and richer rendering such as a 3D model in a viewport (tier 4) are reserved slots behind this same interface and are NOT built,
+## (tier 3) and richer rendering (tier 4) are reserved slots behind this same interface and are NOT built,
 ## so nothing here depends on them. With reduced motion there is no bob.
 
 var visual: Dictionary = {}

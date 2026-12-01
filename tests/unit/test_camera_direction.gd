@@ -1,7 +1,6 @@
 extends FcTestCase
 ## Camera direction v2 (Broadcast pass 2, M3): every preset exists and is used by real events, the director is deterministic, the rig's
-## direction rules (minimum shot time, critical interruptions, cooldowns, switch limit, styles, manual override) hold over whole games, the 3D
-## pose of every angle respects the 28 ft limit (D-070), and the director style is a remembered preference.
+## direction rules (minimum shot time, critical interruptions, cooldowns, switch limit, styles, manual override) hold over whole games, and the director style is a remembered preference.
 
 const SEEDS := [3, 12, 77, 404, 9001, 31, 55, 808]
 var world: FcWorld
@@ -227,29 +226,6 @@ func test_a_whole_game_through_the_rig_is_repeatable_with_the_new_rules() -> voi
 			rig.advance(t.model.dwell(i))
 		return rig.switch_log()
 	assert_eq(run.call(), run.call())
-
-
-# --- the 3D pose of each angle ------------------------------------------------------------------------------------------------------
-
-func test_every_angle_keeps_the_3d_camera_at_least_28_feet_away_and_above_the_floor() -> void:
-	for angle in FcCameraDirector.ANGLES:
-		for side in [-1, 1]:
-			for zoom in [1.0, 1.4, 1.8, 3.5]:
-				for focus in [Vector2(5, 5), Vector2(47, 25), Vector2(89, 45)]:
-					var pose := FcBroadcast3DRules.camera_pose(focus, zoom, angle, side)
-					var d: float = (pose["position"] as Vector3).distance_to(pose["target"])
-					assert_true(d >= FcBroadcast3DRules.MIN_DISTANCE - 0.001, "%s zoom %s: %s ft" % [angle, zoom, d])
-					assert_true((pose["position"] as Vector3).y > 3.0)
-
-
-func test_the_baseline_camera_is_behind_the_attacked_end_and_overhead_is_high() -> void:
-	var right := FcBroadcast3DRules.camera_pose(Vector2(80, 25), 1.0, "baseline", 1)
-	var left := FcBroadcast3DRules.camera_pose(Vector2(14, 25), 1.0, "baseline", -1)
-	assert_true((right["position"] as Vector3).x > 80.0, "behind the right-hand basket")
-	assert_true((left["position"] as Vector3).x < 14.0, "behind the left-hand basket")
-	var top := FcBroadcast3DRules.camera_pose(Vector2(47, 25), 1.0, "overhead", 1)
-	assert_true((top["position"] as Vector3).y > 60.0)
-	assert_eq(FcBroadcast3DRules.camera_pose(Vector2(47, 25), 1.0), FcBroadcast3DRules.camera_pose(Vector2(47, 25), 1.0, "main", 1), "main is the default")
 
 
 # --- the remembered style ----------------------------------------------------------------------------------------------------------

@@ -10,7 +10,7 @@ extends RefCounted
 ##     number) is the context and may change when a player changes team.
 ## Tiers (a provider chain; each falls back to the one before):
 ##   0 monogram (initials)     1 portrait art (a readable image)     2 stylised procedural figure (built; the default look)
-##   3 full-body pose sprites  4 richer or 3D rendering              (3 and 4 are RESERVED: designed for, not built; resolve never returns them)
+##   3 full-body pose sprites  4 richer rendering                    (3 and 4 are RESERVED: designed for, not built; resolve never returns them)
 ## Poses: only "idle" exists until tier 3 does; set_pose on the showcase stage uses the best available.
 
 const TIER_MONOGRAM := 0

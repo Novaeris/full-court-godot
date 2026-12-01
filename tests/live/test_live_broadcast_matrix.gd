@@ -18,7 +18,6 @@ var app: FcApp
 func before_each() -> void:
 	super.before_each()
 	DirAccess.remove_absolute(PREFS)
-	FcBroadcast3DView.force_failure = false
 	var data := FcGenerationData.load_default()
 	var defs := FcDefinitionSet.load_default()
 	var cfg := FcGenerationConfig.load_default(data)
@@ -40,7 +39,6 @@ func before_each() -> void:
 
 
 func after_each() -> void:
-	FcBroadcast3DView.force_failure = false
 	if FcAudio.current == audio:
 		FcAudio.current = null
 	DirAccess.remove_absolute(PREFS)
@@ -99,12 +97,16 @@ func test_the_matrix_of_modes_huds_resolutions_and_audio_keeps_its_promises() ->
 	assert_eq(audio.active_loops().size() >= 0, true)
 
 
-func test_the_2d_fallback_keeps_every_new_feature_working() -> void:
-	FcBroadcast3DView.force_failure = true
+func test_the_2d_court_is_the_only_picture_and_keeps_every_feature_working() -> void:
 	var screen := await _screen(Vector2(1920, 1080))
 	await frames(2)
-	assert_true(screen.court3d == null, "the 3D view could not be built")
-	assert_true(screen.view_note.visible, "and the screen says so")
+	assert_eq(screen.get_node_or_null("Court3D"), null, "there is no 3D view (D-078)")
+	for mode in MODES:
+		screen.set_mode(mode)
+		assert_true(screen.state.view_id in ["broadcast", "flat"], "%s opens a 2D view" % mode)
+	screen.set_view("broadcast3d")   # a view id saved before the 3D view was removed
+	assert_eq(screen.state.view_id, "broadcast", "an old 3D view id falls back to the 2D broadcast view")
+	assert_true(screen.court.visible and screen.court.broadcast_view, "and the projected court shows")
 	screen.seek(screen.model.start_index() + 40, false)
 	for mode in MODES:
 		screen.set_mode(mode)
@@ -146,7 +148,7 @@ func test_a_phone_layout_fits_in_every_mode() -> void:
 			screen.set_mode(mode)
 			await frames(3)
 			assert_true(screen.get_combined_minimum_size().x <= phone_width, "%s on %d px needs %d" % [mode, int(phone_width), int(screen.get_combined_minimum_size().x)])
-			assert_eq(screen.state.view_id != "broadcast3d", true, "a phone never gets the 3D view (D-030)")
+			assert_eq(screen.state.view_id, "broadcast", "a phone always gets the broadcast court, never the flat tactical view")
 			screen.start_show("postgame")
 			await frames(2)
 			assert_true(screen.get_combined_minimum_size().x <= phone_width, "a show fits a phone too (%s needs %d)" % [mode, int(screen.get_combined_minimum_size().x)])

@@ -7,8 +7,8 @@ extends RefCounted
 ##
 ## Why it exists: the replay model knows the picture at an event (possession, lineups, score, points and fouls). A scorebug, lower third
 ## or halftime panel also needs the running state around it: team fouls and the bonus, the current scoring run, lead changes, game
-## leaders, milestones, clutch time and the time at which an event is shown. Keeping that here means every screen (the 2D replay today,
-## a 3D viewer later) reads one source instead of recomputing it.
+## leaders, milestones, clutch time and the time at which an event is shown. Keeping that here means every screen (the replay, the
+## graphics, the commentary) reads one source instead of recomputing it.
 ##
 ## What is NOT here, because the simulation has no such thing: a shot clock, timeouts, jump balls, technical fouls.
 

@@ -3,7 +3,7 @@ extends RefCounted
 ## The three presentation experiences of the replay screen and the HUD levels (Broadcast pass 2, M1). Pure data and rules; the screen
 ## only applies what is returned here, so what each mode shows is decided (and unit tested) in one place.
 ##
-## BROADCAST  immersion: the 3D court fills the screen, the director drives the camera, only the scoreboard, graphics and captions show.
+## BROADCAST  immersion: the broadcast court fills the screen, the director drives the camera, only the scoreboard, graphics and captions show.
 ## REPLAY     reviewing plays: scrubber with key plays, periods, speed, highlights, instant replay, the feed, a contextual camera panel.
 ## ANALYSIS   information and tactics: top-down tactical view, free camera, the feed, rosters, lineups and the team comparison.
 
@@ -49,17 +49,17 @@ static func is_hud(id: String) -> bool:
 
 
 ## What a mode wants: the default camera and view, and the panels it shows (a Dictionary of panel id -> bool).
-## `view` is "3d" (the 3D court when it can be built) or "flat" (the top-down tactical court). The caller falls back when 3D is missing.
+## `view` is "broadcast" (the projected broadcast court) or "flat" (the top-down tactical court; a phone shows the broadcast court instead).
 static func layout(mode: String) -> Dictionary:
 	match mode:
 		BROADCAST:
-			return {"camera": "auto", "view": "3d", "panels": {P_FEED: false, P_CAMERA: false, P_ROSTERS: false, P_LINEUPS: false, P_TEAMS: false,
+			return {"camera": "auto", "view": "broadcast", "panels": {P_FEED: false, P_CAMERA: false, P_ROSTERS: false, P_LINEUPS: false, P_TEAMS: false,
 					P_HIGHLIGHTS: false, P_PERIODS: false, P_SCRUBBER: false, P_SPEED: true, P_JUMPS: false}}
 		ANALYSIS:
 			return {"camera": "manual", "view": "flat", "panels": {P_FEED: true, P_CAMERA: true, P_ROSTERS: true, P_LINEUPS: true, P_TEAMS: true,
 					P_HIGHLIGHTS: false, P_PERIODS: true, P_SCRUBBER: true, P_SPEED: true, P_JUMPS: true}}
 		_:
-			return {"camera": "hybrid", "view": "3d", "panels": {P_FEED: true, P_CAMERA: true, P_ROSTERS: false, P_LINEUPS: false, P_TEAMS: false,
+			return {"camera": "hybrid", "view": "broadcast", "panels": {P_FEED: true, P_CAMERA: true, P_ROSTERS: false, P_LINEUPS: false, P_TEAMS: false,
 					P_HIGHLIGHTS: true, P_PERIODS: true, P_SCRUBBER: true, P_SPEED: true, P_JUMPS: true}}
 
 

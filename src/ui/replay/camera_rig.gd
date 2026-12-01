@@ -51,13 +51,13 @@ func target() -> Dictionary:
 	return _target.duplicate()
 
 
-## How the 3D camera should stand: {angle, side}. The 2D view ignores it.
+## The angle of the current shot: {angle, side} (main, baseline, overhead or closeup; see FcCameraDirector).
 func pose_angle() -> Dictionary:
 	return {"angle": _angle, "side": _angle_side}
 
 
 ## Every switch the rig has taken so far, in order: {t (rig seconds), preset, critical}.
-## The shot the rig last took ({} before the first): the 3D view reads its reason (for example "celebration") to decide how the players react.
+## The shot the rig last took ({} before the first), with its reason (for example "celebration").
 func last_shot() -> Dictionary:
 	return _last_shot
 

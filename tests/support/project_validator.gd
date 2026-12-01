@@ -7,11 +7,9 @@ extends RefCounted
 ##   resources:  every .tscn and .tres loads and every file it depends on exists
 ##   assets:     every image, model, audio and font file is imported (it has a .import file and the engine can load it)
 ##   json:       every .json file parses
-##   players:    every GLB player model in assets/players passes FcPlayerModelValidator
-##   clips:      every animation library (.res) under assets/animations only animates standard bones (FcAnimationClipValidator)
 
-const ASSET_EXTENSIONS := ["png", "jpg", "jpeg", "webp", "svg", "glb", "gltf", "ogg", "wav", "mp3", "ttf", "otf", "woff2"]
-const SKIP_DIRS := [".git", ".godot", ".import", "builds", "export", "node_modules", "game_src", "creator_studio", "prototypes", "site"]
+const ASSET_EXTENSIONS := ["png", "jpg", "jpeg", "webp", "svg", "ogg", "wav", "mp3", "ttf", "otf", "woff2"]
+const SKIP_DIRS := [".git", ".godot", ".import", "builds", "export", "node_modules", "game_src", "creator_studio", "site"]
 
 
 ## Every file under `root` (a res:// or user:// folder) with one of `extensions`, skipping build output and the Creator Studio junctions.
@@ -105,23 +103,6 @@ static func check_json(root: String) -> Array[String]:
 	return out
 
 
-static func check_player_models(root: String) -> Array[String]:
-	var out: Array[String] = []
-	for path in files(root, ["glb", "gltf"]):
-		for problem in FcPlayerModelValidator.validate_path(path):
-			out.append("%s: %s" % [path, problem])
-	return out
-
-
-static func check_animation_clips(root: String) -> Array[String]:
-	var out: Array[String] = []
-	for path in files(root, ["res", "tres"]):
-		if load(path) is AnimationLibrary:   # only animation libraries are clip files (other resources are checked elsewhere)
-			for problem in FcAnimationClipValidator.validate_path(path):
-				out.append("%s: %s" % [path, problem])
-	return out
-
-
 ## The audio data: every sound is on a real bus, has a gain in a sane range and either a synthesis recipe or a file that exists, only ambience and music loop,
 ## and every bus has a volume setting in FcPreferences (so every bus can be turned down in Settings). `path` is data/ui/audio.json (or a fixture).
 static func check_audio(path: String) -> Array[String]:
@@ -191,8 +172,4 @@ static func run_project() -> Dictionary:
 	problems.append_array(check_audio("res://data/ui/audio.json"))
 	counts["assets"] = files("res://assets", ASSET_EXTENSIONS).size()
 	problems.append_array(check_assets("res://assets"))
-	counts["player_models"] = files("res://assets/players", ["glb", "gltf"]).size()
-	problems.append_array(check_player_models("res://assets/players"))
-	counts["animation_files"] = files("res://assets/animations", ["res", "tres"]).size()
-	problems.append_array(check_animation_clips("res://assets/animations"))
 	return {"problems": problems, "counts": counts}

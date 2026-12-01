@@ -3,14 +3,14 @@ extends RefCounted
 ## Decides where a broadcast camera should look at each event of a replay (master plan B2b option B; Broadcast pass 2 M3, D-071). Pure: it reads
 ## the timeline and the recorded event only, and returns a shot as data
 ##   {preset, focus (court feet), zoom, hold (seconds), priority, transition, angle, side, critical, reason}
-## that a viewer applies. It does not know whether the viewer is the 2D court or the 3D one; only the court coordinates of FcCourtLayout are
+## that a viewer applies. It does not know how the viewer draws; only the court coordinates of FcCourtLayout are
 ## shared. The positions are the replay's illustrative ones (the simulation has no tracked positions), so a shot frames "the basket" or "the
 ## ball area", never a claim about where a player really stood.
 ##
 ## Presets (what the shot is FOR): wide (the main broadcast angle), ball, shooter, basket, free_throw, baseline (end-line view of the attacked
-## basket), overhead (tactical view), closeup (a medium close-up: the 3D camera is never nearer than 28 ft, D-070, so this is a tight medium
+## basket), overhead (tactical view), closeup (a tight medium
 ## shot), celebration (after a notable basket), stoppage (a recorded whistle) and replay (an instant replay, see replay_shot_for).
-## Angles (how the 3D camera stands, see FcBroadcast3DRules.camera_pose): main, baseline, overhead, closeup. `side` is +1 when the offence attacks
+## Angles (where the camera stands): main, baseline, overhead, closeup. `side` is +1 when the offence attacks
 ## the right-hand basket, -1 for the left: the baseline camera stands behind the basket being attacked, so possession decides it.
 ##
 ## Priorities (highest first): free throws, a celebrated basket, a made shot, a block or steal, a foul, a rebound, a miss, a substitution,
