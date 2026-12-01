@@ -56,7 +56,9 @@ func start(title: String, total_days: int) -> void:
 
 
 ## One processed day: how many are done, the date reached, and the day's headline results (real, from the clock's report).
+## The run may go past its estimate (the playoffs): the bar then grows with it.
 func advance(done: int, date_iso: String, results: Array = []) -> void:
+	_bar.max_value = maxi(int(_bar.max_value), done)
 	_bar.value = done
 	_count.text = "Day %d of %d   ·   %s" % [done, int(_bar.max_value), date_iso]
 	for r in results:

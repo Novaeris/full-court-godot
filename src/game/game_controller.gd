@@ -160,20 +160,28 @@ func phase() -> String:
 # --- advancing time ------------------------------------------------------------------
 
 ## Plays the next day (regular season or playoffs). Returns the number of games played.
+## The day's random numbers come from a stream forked from the game's seed and that day alone (D-077 B, D-080 B), never from the shared
+## stream: so the league is the same whether it was played a day at a time, a week at a time or to the end, and whatever else (trade offers,
+## screens) drew random numbers in between.
 func advance_day() -> int:
 	var s := season()
 	var played := 0
 	match phase():
 		PHASE_REGULAR:
-			played = engine.play_day(s, state.rng)
+			played = engine.play_day(s, day_rng("day", s.next_day))
 			if state.mode == FcGameState.MODE_OWNER and state.delegation["injuries"]:
 				_gm_cover_injuries(s)
 			if s.regular_season_complete():
 				engine.start_playoffs(s)
 		PHASE_PLAYOFFS:
-			played = engine.play_playoff_day(s, state.rng)
+			played = engine.play_playoff_day(s, day_rng("po", s.next_playoff_day()))
 	_update_date()
 	return played
+
+
+## The random stream of one day of the current season (`kind` separates the regular season, the playoffs and other daily systems).
+func day_rng(kind: String, day: int) -> FcRng:
+	return state.rng.fork("%s:%d:%d" % [kind, state.current_season, day])
 
 
 func advance_days(count: int) -> int:

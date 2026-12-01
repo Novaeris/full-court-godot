@@ -1,6 +1,13 @@
 # Season calendar and simulation clock
 
-Status: design approved (D-077). This document is filled in as M2, M6, M7, M8 and M9 land. Every section below says which milestone builds it.
+Status: design approved (D-077); continued by D-080. Built: the data foundation (M2), the calendar (M6) and the clock wired to every Owner and Career screen with per-day random forks (D-080 N1, 2026-12-01). Every section below says which milestone builds it.
+
+## How a screen moves time (D-080 N1, built)
+- Owner: the top bar (Next Day, Next Week, Next Month, Next Event, To End of Regular Season; in the playoffs Next Playoff Day, Next Event, Play All Playoffs), the calendar's **Sim to this date** and the Game Center all go through the clock (`FcApp.run_owner_clock`). Career: the Season tab (Play next day, To my next game, Play next week, To the next event) and the Career calendar (`FcApp.run_career_clock`, `FcCareerController.advance_clock`, which pays game rewards day by day).
+- `FcClockRunner` shows the run: one day per frame (Normal), six (Fast) or all at once behind the loading card (Instant). Stop ends the run at the next day boundary.
+- Before a run that would pass the All-Star break, the trade deadline, the end of the regular season, the playoffs or the finals without stopping for them, the screen asks first (`FcSeasonClock.passes_events`). With the default preferences a run stops on the morning of the All-Star break and of the deadline, so the owner still has that day to act.
+- Scripts and tests use `on_advance(days)`, `on_sim_regular()`, `on_sim_playoffs()` and `on_career_play(days)`: the same clock with `FcSeasonClock.NO_PAUSES`, so they cover exactly what they ask for.
+- `FcGameController.advance_day()` stays the one place a day is played; `play_through_game` and the clock both call it. Each day draws from `state.rng.fork("day:<season>:<day>")` (`po:` for playoff days), so the grouping of days never changes results (tested).
 
 ## Goals
 - One authoritative way to move time forward. Every button on every screen calls it.

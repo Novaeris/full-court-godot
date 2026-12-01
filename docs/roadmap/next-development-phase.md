@@ -55,7 +55,7 @@ Every milestone must pass: the import, the unit tests, the live tests, `validate
 | Milestone | Status | Summary | Tests | Commit |
 |---|---|---|---|---|
 | N0 | Done | Audit, roadmap, D-080 | docs only | see git log |
-| N1 | Not started | | | |
+| N1 | Done | Per-day random forks; `FcSeasonClock` stepped runs (begin/step/finish), stops the morning of the All-Star break and the deadline, Career blockers, `passes_events` warning list, `NO_PAUSES` for scripts; `FcClockRunner` (progress card, Stop, Normal/Fast/Instant); Owner top bar, calendar (Sim to this date), Sim Settings dialog and Career Season tab (next day, next game, week, next event, Career calendar) all run the clock; `pause_user_games` off by default | unit 1,736/0 (`test_season_clock` 11), live 230/0, validate 0, Studio PASS; real-click tool passes every clock step (its one failure, signing a free agent at the minimum, also fails before N1: INTEGRATION_AUDIT #18) | see git log |
 | N2 | Not started | | | |
 | N3 | Not started | | | |
 | N4 | Not started | | | |

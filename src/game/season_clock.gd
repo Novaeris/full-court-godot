@@ -1,16 +1,22 @@
 class_name FcSeasonClock
 extends RefCounted
-## The one way time moves (D-077 decisions A and B). Every advance button (a day, to the next game, a week, a month, to the next event, to a
-## date, to the end of the regular season, to the playoffs, to the end of the season) is `advance_until(target, ...)`, and every day it
-## processes goes through FcGameController.advance_day(), which plays that day with a random stream forked from the game's seed and the day
-## alone. So a day has the same result whichever button, speed (Normal, Fast, Instant) or grouping got there, and replaying lost days after
-## a crash gives the same league. The speeds differ only in what the screen shows between days (the clock reports each day to `on_day`).
+## The one way time moves (D-077 decisions A and B, D-080 A). Every advance button of Owner and Career (a day, to the next game, a week, a
+## month, to the next event, to a date, to the end of the regular season, to the playoffs, to the end of the season) is a run of this clock,
+## and every day it processes goes through FcGameController.advance_day(), which plays that day with a random stream forked from the game's
+## seed and the day alone. So a day has the same result whichever button, speed or grouping got there, and replaying lost days after a crash
+## gives the same league. Speeds (Normal, Fast, Instant) only change what the screen shows between days.
 ##
-## Pauses (FcGameState sim preferences): the run stops BEFORE a day on which the user's team plays (pause_user_games, pause_playoff_games, or
-## auto_sim_other_games off: before any day with games) so the owner can watch or simulate that game from its Game Center; and AFTER a day that
-## brought an important injury, a new trade offer, a transaction of the user's team, a major calendar event (trade deadline, All-Star) or a
-## season transition (regular season over, season over). The first day of a run is always processed (pressing "Next day" on the day of
-## your game plays it). A run also stops when `cancel()` is called (at the next day boundary: a day is never cut in half).
+## A run can be driven two ways:
+##   advance_until(target, ...)       does the whole run at once (scripts, tests, the Instant speed);
+##   begin(target, ...), step(), finish()   one day per step(), so a screen can draw progress and offer Stop between days.
+##
+## Pauses (FcGameState sim preferences):
+##   BEFORE a day: the target is reached; the user's game is on that day (always for the "next game" target, otherwise pause_user_games /
+##     pause_playoff_games); a consequential event falls on that day (trade deadline, All-Star: pause_deadline / pause_all_star), so the user
+##     gets that day to act; any games that day when auto_sim_other_games is off; a mode blocker (`blocker`, Career decisions).
+##   AFTER a day: an important injury on the user's team, new trade offers, a user-team transaction, a season transition.
+## The first day of a run is always processed (pressing "Next day" on the day of your game plays it), and a run never stops halfway
+## through a day (`cancel()` takes effect at the next day boundary).
 ##
 ## Autosave: `autosave` (a Callable) is called every `autosave_days` processed days and when the run stops, always between two days.
 
@@ -25,7 +31,17 @@ const TARGET_PLAYOFFS := "playoffs"
 const TARGET_SEASON_END := "season_end"
 const TARGETS := [TARGET_DAY, TARGET_NEXT_GAME, TARGET_WEEK, TARGET_MONTH, TARGET_NEXT_EVENT, TARGET_DATE, TARGET_REGULAR_END, TARGET_PLAYOFFS, TARGET_SEASON_END]
 
+## Labels for buttons and progress titles.
+const TARGET_LABELS := {TARGET_DAY: "Next day", TARGET_NEXT_GAME: "To the next game", TARGET_WEEK: "One week", TARGET_MONTH: "One month",
+	TARGET_NEXT_EVENT: "To the next event", TARGET_DATE: "To a date", TARGET_REGULAR_END: "To the end of the regular season",
+	TARGET_PLAYOFFS: "To the playoffs", TARGET_SEASON_END: "To the end of the season"}
+
 const DAY_LIMIT := 400
+
+## Preferences for a scripted run that must cover exactly what it was asked (tests, tools, "advance N days"): nothing pauses it.
+const NO_PAUSES := {"pause_user_games": false, "pause_playoff_games": false, "pause_injuries": false, "pause_trade_offers": false,
+	"pause_contract_offers": false, "pause_transactions": false, "pause_deadline": false, "pause_draft": false, "pause_all_star": false,
+	"pause_season_transitions": false, "auto_sim_other_games": true}
 
 ## Why a run stopped (the `stop` of the result).
 const STOP_TARGET := "target"
@@ -38,18 +54,26 @@ const STOP_EVENT := "event"
 const STOP_TRANSITION := "transition"
 const STOP_SEASON_OVER := "season_over"
 const STOP_CANCELLED := "cancelled"
+const STOP_BLOCKED := "blocked"
 const STOP_NOTHING := "nothing"
+
+## Calendar events that matter enough that a run never passes them silently (D-080 D): a run stops the morning of the deadline and the
+## All-Star break (when the preference is on), and a screen asks before a run that would pass any of them.
+const CONSEQUENTIAL := [FcLeagueCalendar.DEADLINE, FcLeagueCalendar.ALL_STAR, FcLeagueCalendar.REGULAR_END, FcLeagueCalendar.PLAYOFFS, FcLeagueCalendar.FINALS]
 
 ## A player rated at least this much counts as important for the injury pause (the same line the season engine uses for league news).
 const IMPORTANT_OVERALL := 62.0
 
 var controller: FcGameController
-## Callable(day_summary: Dictionary): called after each processed day (progress screens).
+## Callable(day_summary: Dictionary): called after each processed day (progress screens, Career rewards).
 var on_day: Callable = Callable()
 ## Callable(): saves the game (between days only).
 var autosave: Callable = Callable()
+## Callable() -> String: a reason the mode cannot move on ("" when it can), checked before every day (Career: a decision to make).
+var blocker: Callable = Callable()
 var _cancel := false
 var _ratings := FcPlayerRatings.load_default()
+var _run: Dictionary = {}
 
 
 func _init(game_controller: FcGameController) -> void:
@@ -67,66 +91,154 @@ func can_advance() -> bool:
 	return p == FcGameController.PHASE_REGULAR or p == FcGameController.PHASE_PLAYOFFS
 
 
-## Advances toward `target` (TARGETS). `param`: {"iso": date} for TARGET_DATE. `prefs` overrides the saved sim preferences for this run.
+## The whole run at once. `param`: {"iso": date} for TARGET_DATE. `prefs` overrides the saved sim preferences for this run.
 ## Returns {"target", "days": processed days, "games": games played, "stop": STOP_*, "reason": text, "from": ISO, "to": ISO,
 ## "day_summaries": [per day], "pause_game_id": the user's game the run stopped before (0 when none)}.
 func advance_until(target: String, param: Dictionary = {}, prefs: Dictionary = {}) -> Dictionary:
+	begin(target, param, prefs)
+	while step():
+		pass
+	return finish()
+
+
+## Starts a run (see advance_until). Returns the result so far; step() then processes one day at a time.
+func begin(target: String, param: Dictionary = {}, prefs: Dictionary = {}) -> Dictionary:
 	_cancel = false
 	var state := controller.state
 	var pref := func(key: String) -> Variant: return prefs.get(key, state.sim_pref(key))
 	var result := {"target": target, "days": 0, "games": 0, "stop": STOP_NOTHING, "reason": "", "from": state.current_date.to_iso(), "to": state.current_date.to_iso(),
 		"day_summaries": [], "pause_game_id": 0}
-	if not TARGETS.has(target) or not can_advance():
-		result["reason"] = "The season is over: the offseason comes next." if not can_advance() else "Unknown target."
-		return result
-	var start_date := state.current_date
-	var stop_iso := _target_date(target, param, start_date)
-	var phase_at_start := controller.phase()
-	var since_save := 0
-	var save_every := maxi(1, int(pref.call("autosave_days")))
-	while result["days"] < DAY_LIMIT:
-		if not can_advance():
-			result["stop"] = STOP_SEASON_OVER
-			result["reason"] = "The season is over."
-			break
-		# stop conditions checked BEFORE a day (never before the first one)
-		if result["days"] > 0:
-			var before := _stop_before(target, stop_iso, phase_at_start, pref)
-			if not before.is_empty():
-				result["stop"] = before["stop"]
-				result["reason"] = before["reason"]
-				result["pause_game_id"] = int(before.get("game_id", 0))
-				break
-		if _cancel:
-			result["stop"] = STOP_CANCELLED
-			result["reason"] = "Stopped."
-			break
-		var summary := _process_day()
-		result["days"] += 1
-		result["games"] += int(summary["games"])
-		(result["day_summaries"] as Array).append(summary)
-		since_save += 1
-		if on_day.is_valid():
-			on_day.call(summary)
-		if since_save >= save_every and autosave.is_valid():
-			autosave.call()
-			since_save = 0
-		# stop conditions checked AFTER a day
-		var after := _stop_after(target, summary, phase_at_start, pref)
-		if not after.is_empty():
-			result["stop"] = after["stop"]
-			result["reason"] = after["reason"]
-			break
-		if _cancel:
-			result["stop"] = STOP_CANCELLED
-			result["reason"] = "Stopped."
-			break
-	result["to"] = state.current_date.to_iso()
-	if result["stop"] == STOP_NOTHING:
-		result["stop"] = STOP_TARGET
-	if since_save > 0 and autosave.is_valid():
-		autosave.call()
+	_run = {"result": result, "target": target, "pref": pref, "since_save": 0, "save_every": maxi(1, int(pref.call("autosave_days"))), "done": false,
+		"stop_iso": "", "phase_at_start": controller.phase()}
+	if not TARGETS.has(target):
+		_end(STOP_NOTHING, "Unknown target.")
+	elif not can_advance():
+		_end(STOP_SEASON_OVER, "The season is over: the offseason comes next.")
+	else:
+		_run["stop_iso"] = _target_date(target, param, state.current_date)
 	return result
+
+
+## Is a run started with begin() still going?
+func running() -> bool:
+	return not _run.is_empty() and not bool(_run["done"])
+
+
+## Processes at most one day of the run. Returns true while the run should continue.
+func step() -> bool:
+	if not running():
+		return false
+	var result: Dictionary = _run["result"]
+	var pref: Callable = _run["pref"]
+	var target: String = _run["target"]
+	if int(result["days"]) >= DAY_LIMIT:
+		_end(STOP_TARGET, "Day limit reached.")
+		return false
+	if not can_advance():
+		_end(STOP_SEASON_OVER, "The season is over.")
+		return false
+	if blocker.is_valid():
+		var why := str(blocker.call())
+		if why != "":
+			_end(STOP_BLOCKED, why)
+			return false
+	if int(result["days"]) > 0:   # stop conditions checked BEFORE a day (never before the first one)
+		var before := _stop_before(target, str(_run["stop_iso"]), pref)
+		if not before.is_empty():
+			result["pause_game_id"] = int(before.get("game_id", 0))
+			_end(str(before["stop"]), str(before["reason"]))
+			return false
+	if _cancel:
+		_end(STOP_CANCELLED, "Stopped.")
+		return false
+	var summary := _process_day()
+	result["days"] = int(result["days"]) + 1
+	result["games"] = int(result["games"]) + int(summary["games"])
+	(result["day_summaries"] as Array).append(summary)
+	_run["since_save"] = int(_run["since_save"]) + 1
+	if on_day.is_valid():
+		on_day.call(summary)
+	if int(_run["since_save"]) >= int(_run["save_every"]) and autosave.is_valid():
+		autosave.call()
+		_run["since_save"] = 0
+	var after := _stop_after(target, summary, pref)   # stop conditions checked AFTER a day
+	if not after.is_empty():
+		_end(str(after["stop"]), str(after["reason"]))
+		return false
+	if _cancel:
+		_end(STOP_CANCELLED, "Stopped.")
+		return false
+	return true
+
+
+## Ends the run (saving if days were processed since the last save) and returns its result.
+func finish() -> Dictionary:
+	if _run.is_empty():
+		return {}
+	if not bool(_run["done"]):
+		_end(STOP_CANCELLED if _cancel else STOP_TARGET, "Stopped." if _cancel else "")
+	var result: Dictionary = _run["result"]
+	result["to"] = controller.state.current_date.to_iso()
+	if int(_run["since_save"]) > 0 and autosave.is_valid():
+		autosave.call()
+	_run = {}
+	return result
+
+
+func _end(stop: String, reason: String) -> void:
+	_run["done"] = true
+	var result: Dictionary = _run["result"]
+	if result["stop"] == STOP_NOTHING:
+		result["stop"] = stop if stop != STOP_NOTHING else STOP_TARGET
+		result["reason"] = reason
+
+
+## About how many days a run to `target` covers (the progress bar's length; exact for date targets, an estimate for the playoffs).
+func planned_days(target: String, param: Dictionary = {}) -> int:
+	var c := controller
+	var s := c.season()
+	var regular_left := maxi(0, s.total_days() - s.next_day) if c.phase() == FcGameController.PHASE_REGULAR else 0
+	match target:
+		TARGET_DAY:
+			return 1
+		TARGET_NEXT_GAME:
+			return maxi(1, c.days_to_next_user_game())
+		TARGET_REGULAR_END, TARGET_PLAYOFFS:
+			return maxi(1, regular_left)
+		TARGET_SEASON_END:
+			return regular_left + 60
+	var stop_iso := _target_date(target, param, c.state.current_date)
+	if stop_iso == "":
+		return 1
+	return maxi(1, FcCalendarData.day_of(s, stop_iso) - FcCalendarData.day_of(s, c.state.current_date.to_iso()))
+
+
+## The consequential events (CONSEQUENTIAL) a run to `target` would go past without stopping for them, in date order; a screen asks the
+## user before such a run. The run stops for the deadline and the All-Star break on its own when those preferences are on, so they are
+## listed only when the run would not stop for them.
+func passes_events(target: String, param: Dictionary = {}, prefs: Dictionary = {}) -> Array:
+	if not can_advance() or target == TARGET_DAY or target == TARGET_NEXT_EVENT or target == TARGET_NEXT_GAME:
+		return []
+	var c := controller
+	var s := c.season()
+	var today := c.state.current_date.to_iso()
+	var stop_iso := _target_date(target, param, c.state.current_date)
+	var pref := func(key: String) -> Variant: return prefs.get(key, c.state.sim_pref(key))
+	var out: Array = []
+	for e in FcLeagueCalendar.events(s):
+		var kind := str(e["kind"])
+		var date := str(e["date"])
+		if not CONSEQUENTIAL.has(kind) or date <= today:
+			continue
+		if stop_iso != "" and date >= stop_iso:
+			continue
+		if target == TARGET_REGULAR_END or target == TARGET_PLAYOFFS:
+			if kind == FcLeagueCalendar.PLAYOFFS or kind == FcLeagueCalendar.FINALS:
+				continue
+		if (kind == FcLeagueCalendar.DEADLINE and bool(pref.call("pause_deadline"))) or (kind == FcLeagueCalendar.ALL_STAR and bool(pref.call("pause_all_star"))):
+			continue
+		out.append(e)
+	return out
 
 
 ## One day through the authoritative path, with what it brought (for reports and pauses).
@@ -154,7 +266,25 @@ func _process_day() -> Dictionary:
 	var offers_after := c.trade_offers().size() if c.state.mode == FcGameState.MODE_OWNER else 0
 	var events := FcLeagueCalendar.events_on(s, date)
 	return {"date": date, "day": day, "games": games, "game_ids": entry.get("g", []).duplicate(), "phase_before": phase_before, "phase_after": c.phase(),
-		"important_injuries": important_injuries, "user_transactions": user_txns, "new_offers": maxi(0, offers_after - offers_before), "events": events}
+		"important_injuries": important_injuries, "user_transactions": user_txns, "new_offers": maxi(0, offers_after - offers_before), "events": events,
+		"results": _results_text(s, entry.get("g", []))}
+
+
+## Short "AWY 101 @ HOM 99" lines of the day's games, user's team first (the progress ticker; real results only).
+func _results_text(s: FcSeason, ids: Array) -> Array:
+	var w := controller.state.world
+	var mine: Array = []
+	var rest: Array = []
+	for id in ids:
+		var g := s.game_by_id(int(id))
+		if g == null or not g.played:
+			continue
+		var line := "%s %d @ %s %d" % [w.teams.get_by_id(g.away_id).identity.abbreviation, g.away_score, w.teams.get_by_id(g.home_id).identity.abbreviation, g.home_score]
+		if g.involves(controller.state.user_team_id):
+			mine.append(line)
+		else:
+			rest.append(line)
+	return mine + rest
 
 
 ## The date a date-based target ends on (exclusive: the run stops before that date's games), or "" for the others.
@@ -198,13 +328,17 @@ func _games_today() -> bool:
 	return not c.season().games_on_day(c.season().next_day).is_empty()
 
 
-func _stop_before(target: String, stop_iso: String, phase_at_start: String, pref: Callable) -> Dictionary:
+func _stop_before(target: String, stop_iso: String, pref: Callable) -> Dictionary:
 	var c := controller
 	var today := c.state.current_date.to_iso()
 	if stop_iso != "" and today >= stop_iso:
 		return {"stop": STOP_TARGET, "reason": "Reached %s." % today}
 	if target == TARGET_DAY:
 		return {"stop": STOP_TARGET, "reason": "One day played."}
+	for e in FcLeagueCalendar.events_on(c.season(), today):
+		var kind := str(e["kind"])
+		if (kind == FcLeagueCalendar.DEADLINE and bool(pref.call("pause_deadline"))) or (kind == FcLeagueCalendar.ALL_STAR and bool(pref.call("pause_all_star"))):
+			return {"stop": STOP_EVENT, "reason": "%s today (%s)%s." % [e["title"], today, ": the last day to make trades" if kind == FcLeagueCalendar.DEADLINE else ""]}
 	var mine := _user_game_today()
 	if mine != null:
 		var playoff := c.phase() == FcGameController.PHASE_PLAYOFFS
@@ -216,7 +350,7 @@ func _stop_before(target: String, stop_iso: String, phase_at_start: String, pref
 	return {}
 
 
-func _stop_after(target: String, summary: Dictionary, phase_at_start: String, pref: Callable) -> Dictionary:
+func _stop_after(target: String, summary: Dictionary, pref: Callable) -> Dictionary:
 	var c := controller
 	var p := c.phase()
 	if p != str(summary["phase_before"]):
@@ -234,13 +368,4 @@ func _stop_after(target: String, summary: Dictionary, phase_at_start: String, pr
 		return {"stop": STOP_TRADE_OFFER, "reason": "New trade offers from other teams."}
 	if not (summary["user_transactions"] as Array).is_empty() and bool(pref.call("pause_transactions")):
 		return {"stop": STOP_TRANSACTION, "reason": str(summary["user_transactions"][0]["text"])}
-	for e in summary["events"]:
-		var kind := str(e["kind"])
-		if (kind == FcLeagueCalendar.DEADLINE and bool(pref.call("pause_deadline"))) or (kind == FcLeagueCalendar.ALL_STAR and bool(pref.call("pause_all_star"))):
-			if target != TARGET_NEXT_EVENT:
-				return {"stop": STOP_EVENT, "reason": "%s: %s." % [e["title"], e["date"]]}
-	if target == TARGET_NEXT_EVENT and not (summary["events"] as Array).is_empty():
-		for e in summary["events"]:
-			if bool(e["major"]):
-				return {"stop": STOP_TARGET, "reason": "%s: %s." % [e["title"], e["date"]]}
 	return {}

@@ -74,6 +74,10 @@ func _run() -> void:
 	await _career_tab(1)
 	var played_before := c.state.current_date.to_iso()
 	await _click_button("Play next week")
+	for i in 600:   # the season clock runs on screen one day per frame (D-080)
+		if not FcClockRunner.busy:
+			break
+		await process_frame
 	_expect(c.state.current_date.to_iso() != played_before, "Play next week moved the calendar")
 
 	await _career_tab(2)   # Develop

@@ -10,7 +10,8 @@ extends RefCounted
 ##            major events with a countdown.
 ## Every value comes from FcCalendarData / FcLeagueCalendar (the season's own records). Future dates never show a result.
 ## `args`: {"iso": selected date, "view": "month" | "week" | "day", "team": team id, "scope": String, "filters": Dictionary}.
-## `on`: {"go": Callable(args) (show the calendar again with new arguments), "open_game": Callable(game_id)}.
+## `on`: {"go": Callable(args) (show the calendar again with new arguments), "open_game": Callable(game_id), "sim_to": Callable(iso) (optional:
+## runs the season clock up to the morning of that date; offered on a future date of the current season, D-080 N1)}.
 
 const VIEWS := [["month", "Month"], ["week", "Week"], ["day", "Day"]]
 const SCOPE_LABELS := [["team", "Team"], ["conference", "Conference"], ["league", "League"]]
@@ -220,6 +221,12 @@ static func _rail(ctx: FcOwnerContext, detail: Dictionary, args: Dictionary, on:
 		quiet.text = "A quiet day."
 		quiet.theme_type_variation = "MutedLabel"
 		day_panel.add(quiet)
+	var iso := str(detail["iso"])
+	if on.has("sim_to") and iso > today and FcSeasonClock.new(c).can_advance():
+		var sim := FcButton.make("Sim to this date", FcButton.Variant.PRIMARY, func() -> void: on["sim_to"].call(iso), "play")
+		sim.name = "SimToDate"
+		sim.tooltip_text = "Plays every day up to the morning of %s. The usual pauses still apply." % iso
+		day_panel.add(sim)
 	rail.add_child(day_panel)
 	var coming := FcPanel.new("Coming up", FcPanel.Variant.SURFACE)
 	var from_day := FcCalendarData.day_of(c.season(), today)

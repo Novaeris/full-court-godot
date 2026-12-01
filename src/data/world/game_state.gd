@@ -76,9 +76,10 @@ const START_REPUTATION := 40
 var draft_state: Dictionary = {}
 ## Owner objectives by season (D-077 C3): {year: [objective dictionaries]} (FcOwnerObjectives). Set once when a season starts, judged once at its end.
 var owner_objectives: Dictionary = {}
-## How the season clock runs (D-077 H): speed and pause rules. Missing keys take DEFAULT_SIM_PREFS.
+## How the season clock runs (D-077 H): speed and pause rules. Missing keys take DEFAULT_SIM_PREFS. "pause_user_games" is off by default
+## (D-080): the "next game" target always stops before the user's game, and an owner who sims a week expects a week.
 var sim_prefs: Dictionary = {}
-const DEFAULT_SIM_PREFS := {"speed": "normal", "pause_user_games": true, "pause_playoff_games": true, "pause_injuries": true, "pause_trade_offers": true,
+const DEFAULT_SIM_PREFS := {"speed": "normal", "pause_user_games": false, "pause_playoff_games": true, "pause_injuries": true, "pause_trade_offers": true,
 	"pause_contract_offers": true, "pause_transactions": false, "pause_deadline": true, "pause_draft": true, "pause_all_star": true,
 	"pause_season_transitions": true, "auto_sim_other_games": true, "autosave_days": 7}
 ## The ledger of processed things (D-077 B): {key: ISO date processed}. Keys: "event:<season>:<kind>", "report:<season>:<day>",
@@ -166,6 +167,16 @@ func _objectives_for_json() -> Dictionary:
 ## A sim preference, with its default when it was never set.
 func sim_pref(key: String) -> Variant:
 	return sim_prefs.get(key, DEFAULT_SIM_PREFS.get(key))
+
+
+## Changes one sim preference (only known keys, with the default's type). Returns false for an unknown key or a wrong type.
+func set_sim_pref(key: String, value: Variant) -> bool:
+	if not DEFAULT_SIM_PREFS.has(key) or typeof(value) != typeof(DEFAULT_SIM_PREFS[key]):
+		return false
+	if key == "speed" and not ["normal", "fast", "instant"].has(str(value)):
+		return false
+	sim_prefs[key] = value
+	return true
 
 
 func ledger_has(key: String) -> bool:

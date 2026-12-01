@@ -243,6 +243,8 @@ func _build_screen() -> void:
 			args["view"] = _tab
 		if _tab == "league":
 			args["scope"] = "league"
+		if _tab == "future":   # a date five days ahead: the rail offers "Sim to this date" (D-080 N1)
+			args["iso"] = _app.controller.state.current_date.add_days(5).to_iso()
 		_app.navigator.open("calendar", args)
 		return
 	if _screen == "owner_gameday":

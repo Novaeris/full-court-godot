@@ -201,6 +201,46 @@ func advance_day() -> Dictionary:
 	return {"ok": true, "games": _collect_games(), "phase": g.phase()}
 
 
+## Why the career cannot move on right now ("" when it can): the Career blockers the season clock checks before every day (D-080 A).
+func blocker_reason() -> String:
+	if is_retired():
+		return "Your career is over."
+	if game() == null:
+		return "Join a team first."
+	if profile().pending_event != "":
+		return "You have a decision to make before you play on."
+	return ""
+
+
+## The season clock of the career's league, stopping for the Career blockers. null before the player has a team.
+func clock() -> FcSeasonClock:
+	var g := game()
+	if g == null:
+		return null
+	var c := FcSeasonClock.new(g)
+	c.blocker = blocker_reason
+	return c
+
+
+## The games the player has played since the last call (box score line, result and the rewards they paid). The clock's `on_day` calls this
+## after every day so rewards are paid once per game (`_box_key`).
+func collect_played_games() -> Array:
+	return _collect_games() if game() != null else []
+
+
+## Moves the career's league through the season clock to `target` (FcSeasonClock.TARGETS) and pays the player's game rewards day by day.
+## Returns {"ok", "reason", "games": [what the player did], "phase", "clock": the clock's result}.
+func advance_clock(target: String, param: Dictionary = {}, prefs: Dictionary = {}) -> Dictionary:
+	var why := blocker_reason()
+	if why != "":
+		return {"ok": false, "reason": why, "games": []}
+	var c := clock()
+	var games: Array = []
+	c.on_day = func(_summary: Dictionary) -> void: games.append_array(_collect_games())
+	var r := c.advance_until(target, param, prefs)
+	return {"ok": true, "reason": str(r["reason"]), "games": games, "phase": game().phase(), "clock": r}
+
+
 ## Plays up to `count` days (stops when the season is over).
 func advance_days(count: int) -> Dictionary:
 	if is_retired():

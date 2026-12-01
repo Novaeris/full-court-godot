@@ -14,6 +14,12 @@ const AREA_CHOICES := [
 const CAP_CHOICES := [["Soft cap with hard limit (recommended)", "soft_cap_with_hard_limit"], ["Hard cap", "hard_cap"], ["No cap (luxury tax only)", "no_cap"]]
 const ERA_CHOICES := [["Mid 2010s (default)", "mid_2010s"], ["Early 2010s: slower, mid-range", "early_2010s"], ["Late 2010s: fast, three-point heavy", "late_2010s"]]
 const GAMES_CHOICES := [["Short: about 40 games", 40], ["Medium: about 60 games", 60], ["Standard: about 80 games (default)", 80], ["Long: about 100 games", 100]]
+## The pause rules offered in Sim Settings (key, label); the keys are FcGameState.DEFAULT_SIM_PREFS keys.
+const SIM_PAUSE_OPTIONS := [["pause_user_games", "Stop before every game of my team"], ["pause_playoff_games", "Stop before my playoff games"],
+	["pause_injuries", "Stop when an important player of mine is hurt"], ["pause_trade_offers", "Stop for new trade offers"],
+	["pause_transactions", "Stop for my team's transactions"], ["pause_deadline", "Stop on the morning of the trade deadline"],
+	["pause_all_star", "Stop at the All-Star break"], ["pause_season_transitions", "Stop when the regular season ends"],
+	["auto_sim_other_games", "Simulate other teams' games without stopping"]]
 const TAB_NAMES := ["Overview", "Standings", "Schedule", "Roster", "Finances", "Staff", "Draft", "Market", "Trades", "Meeting", "History", "News", "League"]
 ## Each Owner section's rail icon and group (D-079 E). Groups follow TAB_NAMES order, so each caption appears once.
 const OWNER_SECTIONS := {"Overview": ["house", "Franchise"], "Standings": ["list-ordered", "Franchise"], "Schedule": ["calendar-days", "Franchise"],
@@ -661,9 +667,76 @@ func play_career_game_day() -> void:
 		FcPostGame.open(self, FcPostGame.for_career(career, _career_log[0]))
 
 
-## Plays days for the career player and keeps the newest results for the Season tab.
+## The season calendar of the career's league (the same screen as Owner Mode, D-080 N1): any team, the day's scoreboard and events, and
+## "Sim to this date". A played game with a kept box score opens its summary; others say what is known.
+func show_career_calendar(args: Dictionary = {}) -> void:
+	var g := career.game()
+	if g == null:
+		_say("Join a team first.")
+		return
+	var box := _reset("Season calendar", {"id": "career_calendar", "skin": FcModeSkin.BROADCAST, "back": show_career_hub, "header": {"kind": "none"}})
+	var bar := HBoxContainer.new()
+	bar.add_child(FcButton.make("Back", FcButton.Variant.GHOST, show_career_hub, "chevron-left"))
+	box.add_child(bar)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var ctx := FcOwnerContext.new(g, _say, show_career_hub)
+	var screen := FcCalendarScreen.build(ctx, args, {
+		"go": func(next: Dictionary) -> void: show_career_calendar(next),
+		"open_game": func(id: int) -> void: _career_open_game(id),
+		"sim_to": func(iso: String) -> void: run_career_clock(FcSeasonClock.TARGET_DATE, {"iso": iso}),
+	})
+	screen.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	screen.name = "CalendarScreen"
+	scroll.add_child(screen)
+	box.add_child(scroll)
+
+
+func _career_open_game(game_id: int) -> void:
+	var g := career.game()
+	var game := g.season().game_by_id(game_id)
+	if game == null:
+		return
+	var entry := FcGameAvailability.stored_box(g.season(), game) if game.played else {}
+	if not entry.is_empty():
+		FcPostGame.open(self, FcPostGame.for_owner(g, entry["box"], entry.get("events", {})))
+	elif game.played:
+		_say("%s %d at %s %d (final). Only the result is kept for this game." % [_team_name_in(g, game.away_id), game.away_score, _team_name_in(g, game.home_id), game.home_score])
+	else:
+		_say("%s at %s on %s." % [_team_name_in(g, game.away_id), _team_name_in(g, game.home_id), g.season().date_of_day(game.day).to_iso()])
+
+
+func _team_name_in(g: FcGameController, team_id: int) -> String:
+	return g.state.world.team_display_name(team_id)
+
+
+## Scripted (tests, tools): plays exactly `days` days for the career player through the season clock (no pauses; Career blockers still
+## stop it) and keeps the newest results for the Season tab.
 func on_career_play(days: int) -> Dictionary:
-	var result := career.advance_days(days)
+	var result := career.advance_clock(FcSeasonClock.TARGET_DATE, {"iso": career.state.current_date.add_days(days).to_iso()}, FcSeasonClock.NO_PAUSES)
+	_career_after_games(result, "")
+	return result
+
+
+## A Career advance button (D-080 A): the season clock on screen, stopping for the Career blockers and the pause rules.
+func run_career_clock(target: String, param: Dictionary = {}) -> void:
+	if FcClockRunner.busy:
+		return
+	var why := career.blocker_reason()
+	if why != "":
+		_say(why)
+		return
+	var clock := career.clock()
+	var games: Array = []
+	clock.on_day = func(_summary: Dictionary) -> void: games.append_array(career.collect_played_games())
+	if is_inside_tree():
+		clock.autosave = func() -> void: career.save(saves)
+	FcClockRunner.run(host.overlay if host != null else null, clock, target, param, {}, func(r: Dictionary) -> void:
+		_career_after_games({"ok": true, "games": games, "reason": str(r.get("reason", ""))}, str(r.get("reason", ""))))
+
+
+func _career_after_games(result: Dictionary, stop_reason: String) -> void:
 	if result["ok"]:
 		for game in result["games"]:
 			_career_log.push_front(game)
@@ -677,10 +750,9 @@ func on_career_play(days: int) -> Dictionary:
 			levels += int(game.get("levels_gained", 0))
 		if levels > 0:
 			notifier.achievement("Level up! You are now level %d." % int(career.progress()["level"]), "level_up")
-		_say("%d game%s played, +%d XP." % [result["games"].size(), "" if result["games"].size() == 1 else "s", xp])
+		_say("%d game%s played, +%d XP.%s" % [result["games"].size(), "" if result["games"].size() == 1 else "s", xp, ("  " + stop_reason) if stop_reason != "" else ""])
 	else:
 		_say(str(result.get("reason", "")))
-	return result
 
 
 func on_career_finish_season() -> Dictionary:
@@ -814,12 +886,17 @@ func _career_season_tab() -> Control:
 	var preview := FcUiTables.button("Game day", on_career_game_day)
 	preview.disabled = done or next.is_empty()
 	buttons.add_child(preview)
-	var day := FcUiTables.button("Play next day", func(): on_career_play(1))
-	day.disabled = done
-	buttons.add_child(day)
-	var week := FcUiTables.button("Play next week", func(): on_career_play(7))
-	week.disabled = done
-	buttons.add_child(week)
+	# every advance is a run of the one season clock (D-080 A)
+	for item in [["Play next day", FcSeasonClock.TARGET_DAY], ["To my next game", FcSeasonClock.TARGET_NEXT_GAME], ["Play next week", FcSeasonClock.TARGET_WEEK],
+			["To the next event", FcSeasonClock.TARGET_NEXT_EVENT]]:
+		var target: String = item[1]
+		var advance := FcUiTables.button(str(item[0]), func(): run_career_clock(target))
+		advance.disabled = done or (target == FcSeasonClock.TARGET_NEXT_GAME and next.is_empty())
+		buttons.add_child(advance)
+	var calendar := FcUiTables.button("Calendar", func(): show_career_calendar())
+	calendar.disabled = g == null
+	buttons.add_child(calendar)
+	buttons.add_child(FcUiTables.button("Sim settings", open_sim_settings))
 	var finish := FcUiTables.button("Finish the season", on_career_finish_season)
 	finish.tooltip_text = "Plays everything left, records your season, and runs the league offseason into the next season."
 	buttons.add_child(finish)
@@ -1427,6 +1504,7 @@ func show_calendar(args: Dictionary = {}) -> void:
 	var screen := FcCalendarScreen.build(_owner_ctx(), args, {
 		"go": func(next: Dictionary) -> void: navigator.replace("calendar", next),
 		"open_game": func(id: int) -> void: navigator.open("game", {"id": id}),
+		"sim_to": func(iso: String) -> void: run_owner_clock(FcSeasonClock.TARGET_DATE, {"iso": iso}),
 	})
 	screen.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	screen.name = "CalendarScreen"
@@ -1555,16 +1633,20 @@ func show_dashboard() -> void:
 func _owner_time_actions(phase: String) -> Array[Control]:
 	var out: Array[Control] = []
 	match phase:
-		FcGameController.PHASE_REGULAR:
-			out.append(FcButton.make("Next Day", FcButton.Variant.GHOST, func(): on_advance(1)))
-			out.append(FcButton.make("Next Week", FcButton.Variant.GHOST, func(): on_advance(7)))
-			out.append(FcButton.make("Next Month", FcButton.Variant.GHOST, func(): run_with_loading("Playing a month of games...", func(): on_advance(30))))
-			out.append(FcButton.make("To End of Regular Season", FcButton.Variant.GHOST, func(): run_with_loading("Simulating the regular season...", on_sim_regular)))
+		FcGameController.PHASE_REGULAR:   # every button is a run of the one season clock (D-080 A)
+			out.append(FcButton.make("Next Day", FcButton.Variant.GHOST, func(): run_owner_clock(FcSeasonClock.TARGET_DAY)))
+			out.append(FcButton.make("Next Week", FcButton.Variant.GHOST, func(): run_owner_clock(FcSeasonClock.TARGET_WEEK)))
+			out.append(FcButton.make("Next Month", FcButton.Variant.GHOST, func(): run_owner_clock(FcSeasonClock.TARGET_MONTH)))
+			out.append(FcButton.make("Next Event", FcButton.Variant.GHOST, func(): run_owner_clock(FcSeasonClock.TARGET_NEXT_EVENT)))
+			out.append(FcButton.make("To End of Regular Season", FcButton.Variant.GHOST, func(): run_owner_clock(FcSeasonClock.TARGET_REGULAR_END)))
+			out.append(FcButton.make("Sim Settings", FcButton.Variant.GHOST, open_sim_settings, "settings"))
 			if controller.next_user_game() != null:
 				out.append(FcButton.make("Game day", FcButton.Variant.PRIMARY, func() -> void: navigator.open("game", {"id": controller.next_user_game().id}), "play"))
 		FcGameController.PHASE_PLAYOFFS:
-			out.append(FcButton.make("Play All Playoffs", FcButton.Variant.GHOST, func(): run_with_loading("Playing the playoffs...", on_sim_playoffs)))
-			out.append(FcButton.make("Next Playoff Day", FcButton.Variant.PRIMARY, func(): on_advance(1), "play"))
+			out.append(FcButton.make("Play All Playoffs", FcButton.Variant.GHOST, func(): run_owner_clock(FcSeasonClock.TARGET_SEASON_END)))
+			out.append(FcButton.make("Next Event", FcButton.Variant.GHOST, func(): run_owner_clock(FcSeasonClock.TARGET_NEXT_EVENT)))
+			out.append(FcButton.make("Sim Settings", FcButton.Variant.GHOST, open_sim_settings, "settings"))
+			out.append(FcButton.make("Next Playoff Day", FcButton.Variant.PRIMARY, func(): run_owner_clock(FcSeasonClock.TARGET_DAY), "play"))
 		FcGameController.PHASE_MEETING:
 			out.append(FcButton.make("Close the meeting and count the votes", FcButton.Variant.PRIMARY, on_close_meeting))
 		FcGameController.PHASE_EXPANSION:
@@ -1589,9 +1671,68 @@ func _rail_action(label: String, icon: String, on_press: Callable) -> FcButton:
 	return b
 
 
+## Scripted advance (tests, tools): exactly `days` days through the season clock with every pause off, then the dashboard.
 func on_advance(days: int) -> void:
-	controller.advance_days(days)
+	FcSeasonClock.new(controller).advance_until(FcSeasonClock.TARGET_DATE, {"iso": controller.state.current_date.add_days(days).to_iso()}, FcSeasonClock.NO_PAUSES)
 	show_dashboard()
+
+
+## An Owner advance button (D-080 A, C, D): asks first when the run would go past a consequential event without stopping for it, then runs
+## the season clock on screen (progress, Stop), autosaves between days, and shows where it stopped and why. Stopping before the user's game
+## opens that game's Game Center.
+func run_owner_clock(target: String, param: Dictionary = {}) -> void:
+	if FcClockRunner.busy:
+		return
+	var clock := FcSeasonClock.new(controller)
+	var passes := clock.passes_events(target, param)
+	if passes.is_empty():
+		_start_owner_clock(target, param, {})
+		return
+	var names: Array = passes.map(func(e: Dictionary) -> String: return "%s (%s)" % [e["title"], e["date"]])
+	host.modals.confirm("Before you go on", "This will go past: %s. Continue without stopping?" % ", ".join(names),
+		func() -> void: _start_owner_clock(target, param, {"pause_deadline": false, "pause_all_star": false}), false, "Continue")
+
+
+func _start_owner_clock(target: String, param: Dictionary, prefs: Dictionary) -> void:
+	var clock := FcSeasonClock.new(controller)
+	if is_inside_tree():
+		clock.autosave = func() -> void: controller.autosave(saves)
+	FcClockRunner.run(host.overlay if host != null else null, clock, target, param, prefs, _after_owner_clock)
+
+
+func _after_owner_clock(result: Dictionary) -> void:
+	show_dashboard()
+	var reason := str(result.get("reason", ""))
+	var stop := str(result.get("stop", ""))
+	if stop == FcSeasonClock.STOP_SEASON_OVER:
+		var champion := controller.season().champion_id
+		if champion == controller.state.user_team_id and is_inside_tree():
+			FcCelebration.show_on(host.overlay, "Champions!", _team_name(champion))
+	if stop == FcSeasonClock.STOP_USER_GAME and int(result.get("pause_game_id", 0)) > 0:
+		navigator.open("game", {"id": int(result["pause_game_id"])})
+	if reason != "":
+		_say("%s  (%d day%s played)" % [reason, int(result["days"]), "" if int(result["days"]) == 1 else "s"])
+
+
+## The Sim Settings dialog: speed and when the clock stops on its own (FcGameState sim preferences, saved with the game).
+func open_sim_settings() -> void:
+	var state := controller.state if controller != null else career.state
+	var m := FcModal.new("Sim settings", "How time moves when you press an advance button. Saved with this game.", FcModal.Kind.INFO, "Done")
+	m.name = "SimSettings"
+	var speeds := FcChoiceGroup.new()
+	speeds.set_options([["normal", "Normal"], ["fast", "Fast"], ["instant", "Instant"]], str(state.sim_pref("speed")))
+	speeds.name = "SimSpeed"
+	speeds.selected.connect(func(id: String) -> void: state.set_sim_pref("speed", id))
+	m.content.add_child(speeds)
+	for row in SIM_PAUSE_OPTIONS:
+		var key: String = row[0]
+		var toggle := FcToggle.make(str(row[1]), bool(state.sim_pref(key)), func(on_now: bool) -> void: state.set_sim_pref(key, on_now))
+		toggle.name = "Pref_" + key
+		m.content.add_child(toggle)
+	if is_inside_tree():
+		m.open(host.overlay)
+	else:
+		add_child(m)
 
 
 ## The game-day preview of the user's next game (Owner). "Play this game" plays up to it and opens its summary and replay.
@@ -1608,7 +1749,7 @@ func play_owner_game_day() -> void:
 	if game == null:
 		return
 	var day := game.day
-	controller.advance_days(controller.days_to_next_user_game())
+	controller.play_through_game(game.id)
 	show_dashboard()
 	for entry in controller.season().recent_boxes:
 		if int(entry["day"]) == day and int(entry["series"]) == 0:
@@ -1617,13 +1758,15 @@ func play_owner_game_day() -> void:
 			FcPostGame.open(self, built)
 
 
+## Scripted: the rest of the regular season through the clock, no pauses.
 func on_sim_regular() -> void:
-	controller.sim_regular_season()
+	FcSeasonClock.new(controller).advance_until(FcSeasonClock.TARGET_REGULAR_END, {}, FcSeasonClock.NO_PAUSES)
 	show_dashboard()
 
 
+## Scripted: the rest of the season (playoffs included) through the clock, no pauses.
 func on_sim_playoffs() -> void:
-	controller.sim_playoffs()
+	FcSeasonClock.new(controller).advance_until(FcSeasonClock.TARGET_SEASON_END, {}, FcSeasonClock.NO_PAUSES)
 	show_dashboard()
 	var champion := controller.season().champion_id
 	_say("Champions: %s" % _team_name(champion))

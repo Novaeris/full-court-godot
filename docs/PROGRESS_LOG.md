@@ -3,6 +3,9 @@
 Newest first. Written so someone returning after a break can see where things stand. This is a dated history: an entry describes the state on its date. **For what is built now, see [FEATURE_MATRIX.md](FEATURE_MATRIX.md); for current test totals, see [TESTING.md](TESTING.md).**
 The repository was published to GitHub on 2026-11-17 at the founder's request (public: https://github.com/Novaeris/full-court-godot, remote `origin`, branch `main`). Commits are pushed when the founder asks (the 2026-12-01 plan asks for a push after every milestone).
 
+## 2026-12-01: N1, one clock for Owner and Career
+Every way of moving time now goes through the one season clock. Each day's random numbers are forked from the seed and that day, so playing a day at a time, a week at a time or straight to the playoffs gives the same league (tested, including saving and loading in the middle). Long runs show a progress card with the date, the latest results and a Stop button; the speed (Normal, Fast, Instant) and the pause rules are in a Sim Settings dialog saved with the game. A run stops on the morning of the All-Star break and of the trade deadline, and asks first before going past an important event without stopping. The calendar has "Sim to this date", and Career Mode now has the calendar too and the same controls (next day, next game, next week, next event). Seeded results changed once, on purpose (D-080 B); no test had pinned the old numbers.
+
 ## 2026-12-01: Next development phase begins (D-080): audit and roadmap
 The founder's master plan focuses development on Owner and Career. Audit result: the calendar, season clock, day logs, ledger and integrity checks exist, but no screen used the clock and the per-day random fork was never implemented; AI teams do nothing during the season; there is no single news feed. Plan and tracker: [roadmap/next-development-phase.md](roadmap/next-development-phase.md). Dynasty and Creator Studio are frozen, not removed (D-080).
 

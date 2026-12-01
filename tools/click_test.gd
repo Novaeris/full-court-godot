@@ -129,9 +129,14 @@ func _run() -> void:
 	_expect(_app._message.text != "", "Check the offer answered (%s)" % _app._message.text)
 
 	# --- play out the season and the offseason with the buttons --------------------------------------
+	# the season clock (D-080) stops on its own at the All-Star break, the deadline and new offers: turn those off and use the Instant speed
+	for pref in [["speed", "instant"], ["pause_all_star", false], ["pause_deadline", false], ["pause_trade_offers", false], ["pause_injuries", false], ["pause_season_transitions", false], ["pause_playoff_games", false]]:
+		c.state.set_sim_pref(str(pref[0]), pref[1])
 	await _click_button("To End of Regular Season")
+	await _wait_for_clock()
 	_expect(c.phase() != FcGameController.PHASE_REGULAR, "To End of Regular Season finished the regular season")
 	await _click_button("Play All Playoffs")
+	await _wait_for_clock()
 	_expect(c.phase() == FcGameController.PHASE_COMPLETE, "Play All Playoffs finished the season")
 	await _click_button("Begin Offseason")
 	_expect(c.phase() == FcGameController.PHASE_MEETING, "Begin Offseason opened the owners' meeting")
@@ -237,6 +242,19 @@ func _visible_dialog() -> Window:
 
 
 # --- mouse -----------------------------------------------------------------------------------------
+
+## Waits until a season clock run on screen has finished (FcClockRunner), at most about ten seconds of frames.
+func _wait_for_clock() -> void:
+	await _frames(3)
+	if _find_button("Continue") != null:   # the warning before a run that passes the All-Star break or the deadline (D-080 D)
+		_expect(true, "the clock warned before passing consequential events")
+		await _click_button("Continue")
+	for i in 600:
+		if not FcClockRunner.busy:
+			break
+		await process_frame
+	await _frames(3)
+
 
 func _frames(count: int) -> void:
 	for i in count:
