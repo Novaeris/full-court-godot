@@ -597,12 +597,13 @@ func on_create_career(spec: Dictionary, seed_value: int = -1) -> bool:
 func show_career_hub() -> void:
 	var card := career.card()
 	var box := _reset("%s   #%d" % [card["name"], card["jersey"]], {"id": "career_hub", "skin": FcModeSkin.BROADCAST, "back": _confirm_leave_to_menu,
-		"header": {"kind": "lower_third", "subtitle": "%s   %s   Age %d" % [card["position"], card["archetype"], card["age"]]}})
+		"header": {"kind": "none"}})   # the hero strip below names the player (D-079 U4)
 	var body := VBoxContainer.new()
 	body.add_theme_constant_override("separation", FcUiTokens.SPACE_3)
 	var progress := career.progress()
 	var view_model := FcPlayerPresentation.from_career(career)
-	body.add_child(FcCareerHub.hero(card, progress, view_model, func() -> void: FcPlayerProfile.open_modal(self, FcPlayerPresentation.from_career(career))))
+	var dashboard := FcCareerDashboard.model(career)
+	body.add_child(FcCareerDashboard.hero(dashboard, view_model["subject"], func() -> void: FcPlayerProfile.open_modal(self, FcPlayerPresentation.from_career(career))))
 	var career_hint := hints.card("career_hub")
 	if career_hint != null:
 		body.add_child(career_hint)
@@ -946,8 +947,13 @@ func _career_story_tab() -> Control:
 	return box
 
 
+## The Card section: the dashboard (season line, next games, contract, honours, attribute groups, people; D-079 U4) above the full card.
 func _career_card_tab(card: Dictionary) -> Control:
-	return FcCareerHub.card_tab(card)
+	var page := VBoxContainer.new()
+	page.add_theme_constant_override("separation", FcUiTokens.SPACE_5)
+	page.add_child(FcCareerDashboard.panels(FcCareerDashboard.model(career), career.state.world))
+	page.add_child(FcCareerHub.card_tab(card))
+	return page
 
 
 func _career_develop_tab(_card: Dictionary, progress: Dictionary) -> Control:
