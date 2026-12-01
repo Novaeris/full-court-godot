@@ -1,7 +1,12 @@
 # Progress Log
 
 Newest first. Written so someone returning after a break can see where things stand. This is a dated history: an entry describes the state on its date. **For what is built now, see [FEATURE_MATRIX.md](FEATURE_MATRIX.md); for current test totals, see [TESTING.md](TESTING.md).**
-The repository was published to GitHub on 2026-11-17 at the founder's request (public: https://github.com/Novaeris/full-court-godot, remote `origin`, branch `main`). Later commits stay local until the founder asks for a push.
+The repository was published to GitHub on 2026-11-17 at the founder's request (public: https://github.com/Novaeris/full-court-godot, remote `origin`, branch `main`). Commits are pushed when the founder asks (the 2026-12-01 plan asks for a push after every milestone).
+
+## 2026-12-01: Next development phase begins (D-080): audit and roadmap
+The founder's master plan focuses development on Owner and Career. Audit result: the calendar, season clock, day logs, ledger and integrity checks exist, but no screen used the clock and the per-day random fork was never implemented; AI teams do nothing during the season; there is no single news feed. Plan and tracker: [roadmap/next-development-phase.md](roadmap/next-development-phase.md). Dynasty and Creator Studio are frozen, not removed (D-080).
+
+Between 2026-11-22 and this entry (see git history for detail): the Franchise Experience Overhaul M0-M5 (design kit, save version 5 data foundation, franchise HQ, player pages, Game Center; D-077), the removal of all 3D (D-078), the illustrated portrait style, and the UI/UX Overhaul U0-U9 (D-079).
 
 ## 2026-11-22: Phase 3: franchise and league history
 The Owner History tab is now five pages: Franchise (summary tiles, season by season, all-time leaders, any club via a picker), Retired numbers (cards for the legends a club honours), Rivalries (how each rivalry grew, from budding to bitter), Storylines (league-wide or your club's: dynasties, a title after a long wait, upsets, record seasons, retirements) and the old Hall of Fame and records. All of it is worked out from history the league already keeps, so no save changed. The Career hub shows the league's latest storylines. Built with hand-made histories that have exact answers (26 unit tests) and a live test of the tab; looked at in screenshots.

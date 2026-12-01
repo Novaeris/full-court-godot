@@ -8,6 +8,7 @@ The programme that turns Owner Mode (and Career where it fits) from a menu-drive
   - Screens and components: [presentation-system.md](../architecture/presentation-system.md)
   - Evidence: [franchise-experience-validation.md](../validation/franchise-experience-validation.md)
   - Decision record: D-077 in [DECISIONS.md](../DECISIONS.md)
+- **Superseded on 2026-12-01:** milestones M6-M16 continue as N1-N5 of [next-development-phase.md](next-development-phase.md) (D-080).
 - **How to resume after an interruption:** find the first milestone in the tracker (bottom of this file) that is not **Done**, read its acceptance criteria, then continue.
 
 ## 1. Audit: what exists today (checked in the code on 2026-11-26)
@@ -187,14 +188,14 @@ After any simulation change, `tools/simulate_games.ps1` must also keep all 16 ch
 | M3 | Done | Franchise HQ: team header hero with record pills, featured matchup banner (opens the game), standing (KPIs, last 10, playoff position from the real builder), team leaders, last game with player of the game, league ranks, headline cards, objectives with progress, business (payroll vs tax line, cash, debt, staff); `FcFranchiseSnapshot` | unit 1,774/0, live 241/0, validate 0, Studio PASS | `validation/franchise/m3/` | layout baseline owner_overview 194 to 231 px (header) | see git log (M3 commit) |
 | M4 | Done | Roster Table / Cards switch (cards: number, rating, potential, season line, injury; actions follow the selected card); full-page profile route (Back via the stack); profile gains Game Log, Shooting (three simulated shot kinds vs league), Tendencies tabs, rating-history chart, contract bar, stored jersey number; preferred numbers spread realistically, retired numbers use the worn number | unit 1,780/0, live 241/0, validate 0, Studio PASS | `validation/franchise/m4/` | – | see git log (M4 commit) |
 | M5 | Done | Game Center route (hero banner, actions from FcGameAvailability: play and watch, simulate, follow, replay; preview with starting fives, series, form, comparison; full summary when kept, otherwise the stored result line; news of the day); schedule summary strip and Open in Game Center; Game day and the HQ matchup open it; controller follow_game and play_through_game (day by day); the Owner post-game now uses FcReplay.for_owner (crests and title context restored) | unit 1,786/0, live 241/0, validate 0, Studio PASS | `validation/franchise/m5/` | live game-day test now follows the Game Center flow | see git log (M5 commit) |
-| M6 | Not started | | | | | |
-| M7 | Not started | | | | | |
-| M8 | Not started | | | | | |
-| M9 | Not started | | | | | |
-| M10 | Not started | | | | | |
-| M11 | Not started | | | | | |
-| M12 | Not started | | | | | |
-| M13 | Not started | | | | | |
-| M14 | Not started | | | | | |
-| M15 | Not started | | | | | |
-| M16 | Not started | | | | | |
+| M6 | Partial | League calendar, calendar data, calendar screen (month, week, league) and the season clock committed as work in progress (848d49e); the clock was not yet wired to any screen | `test_season_calendar` | `validation/franchise/m6/` | continued as N1 of D-080 | 848d49e |
+| M7 | Moved | Continued in [next-development-phase.md](next-development-phase.md) (D-080) | | | | |
+| M8 | Moved | Continued in [next-development-phase.md](next-development-phase.md) (D-080) | | | | |
+| M9 | Moved | Continued in [next-development-phase.md](next-development-phase.md) (D-080) | | | | |
+| M10 | Moved | Continued in [next-development-phase.md](next-development-phase.md) (D-080) | | | | |
+| M11 | Moved | Continued in [next-development-phase.md](next-development-phase.md) (D-080) | | | | |
+| M12 | Moved | Continued in [next-development-phase.md](next-development-phase.md) (D-080) | | | | |
+| M13 | Moved | Continued in [next-development-phase.md](next-development-phase.md) (D-080) | | | | |
+| M14 | Moved | Continued in [next-development-phase.md](next-development-phase.md) (D-080) | | | | |
+| M15 | Moved | Continued in [next-development-phase.md](next-development-phase.md) (D-080) | | | | |
+| M16 | Moved | Continued in [next-development-phase.md](next-development-phase.md) (D-080) | | | | |
