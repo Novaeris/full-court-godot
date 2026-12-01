@@ -32,7 +32,6 @@ func _init() -> void:
 	actions.alignment = FlowContainer.ALIGNMENT_END
 	actions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	# wide enough for a row of buttons: on a narrow window the whole group moves below the breadcrumb instead of stacking one per line
-	actions.custom_minimum_size.x = ACTIONS_MIN_WIDTH
 	row.add_child(actions)
 	add_child(row)
 
@@ -53,7 +52,12 @@ func status_text() -> String:
 	return _status.text
 
 
-## Adds an action control (usually an FcButton) at the right end and returns it.
+## Adds an action control (usually an FcButton) at the right end and returns it. The action area reserves the width its buttons need, up
+## to ACTIONS_MIN_WIDTH (a single Save and exit does not make the bar 420 px wide).
 func add_action(control: Control) -> Control:
 	actions.add_child(control)
+	var need := 0.0
+	for c in actions.get_children():
+		need += (c as Control).get_combined_minimum_size().x + FcUiTokens.SPACE_1 + 2
+	actions.custom_minimum_size.x = minf(ACTIONS_MIN_WIDTH, need)
 	return control

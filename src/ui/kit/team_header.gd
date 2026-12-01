@@ -8,8 +8,12 @@ extends Control
 var data: Dictionary = {}
 
 
+## Below this width the pills are not drawn (a narrow window); a screen may lower the header's minimum width to this side of it.
+const PILLS_MIN_WIDTH := 480.0
+
+
 func _init() -> void:
-	custom_minimum_size = Vector2(480, 132)
+	custom_minimum_size = Vector2(PILLS_MIN_WIDTH, 132)
 	mouse_filter = Control.MOUSE_FILTER_PASS
 
 
@@ -54,6 +58,8 @@ func _draw() -> void:
 	if str(data.get("eyebrow", "")) != "":
 		draw_string(body, Vector2(x, top - 4), str(data["eyebrow"]).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, FcUiTokens.fs(FcUiTokens.TYPE_MICRO), Color(FcUiTokens.TEXT, 0.8))
 	var pills: Array = data.get("pills", [])
+	if size.x < PILLS_MIN_WIDTH:
+		pills = []   # too narrow to draw them beside the name: the values stay in the tooltip (and screens may show them below)
 	var pill_w := 112.0
 	var pills_w := pill_w * pills.size()
 	var name_w := maxf(120.0, size.x - x - pills_w - 24.0)

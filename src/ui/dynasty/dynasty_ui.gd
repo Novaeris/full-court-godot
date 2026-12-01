@@ -150,8 +150,10 @@ func show_tab(tab_id: String) -> void:
 	tab = tab_id
 	var p := ctl.profile()
 	var back: Callable = show_entry if tab_id == "hub" else func() -> void: show_tab("hub")
-	var box := app._reset("Dynasty: %s" % p.team_name, {"id": "dynasty_" + tab_id, "skin": FcModeSkin.COLLECTIBLE, "back": back, "rebuild": func() -> void: show_tab(tab)})
 	var mobile := app.layout.is_mobile()
+	# on desktop the top bar's breadcrumb names the team, so the plain title is left out (a phone keeps it: it has no top bar)
+	var box := app._reset("Dynasty: %s" % p.team_name, {"id": "dynasty_" + tab_id, "skin": FcModeSkin.COLLECTIBLE, "back": back, "rebuild": func() -> void: show_tab(tab),
+		"header": {"kind": "plain" if mobile else "none"}})
 	var exit_button := FcButton.make("Save and exit", FcButton.Variant.GHOST, show_entry)
 	var nav := FcNavBar.new()
 	nav.setup(TABS, tab_id, mobile, MOBILE_PRIMARY)
@@ -164,12 +166,17 @@ func show_tab(tab_id: String) -> void:
 		top.add_child(exit_button)
 		box.add_child(top)
 	else:
-		var bar := HBoxContainer.new()
-		nav.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		bar.add_child(nav)
-		bar.add_child(exit_button)
-		box.add_child(bar)
-		box.add_child(money)
+		# desktop: the shared top bar (where you are, the wallet, Save and exit; D-079 E) above the Dynasty tabs
+		var title := tab_id.capitalize()
+		for entry in TABS:
+			if str(entry[0]) == tab_id:
+				title = str(entry[1])
+		var top := FcTopBar.new().setup([["Dynasty", show_entry], [p.team_name], [title]], FcDynastyStyle.currency_text(p.balances))
+		exit_button.icon_name = "log-out"
+		top.add_action(exit_button)
+		box.add_child(top)
+		box.add_child(nav)
+		money.free()
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -265,87 +272,9 @@ func show_card_detail(card_id: String) -> void:
 
 # --- hub -----------------------------------------------------------------------------------------------------------
 
+## The hub: the Dynasty dashboard (FcDynastyHub, D-079 U5).
 func _build_hub() -> Control:
-	var s := ctl.hub_summary()
-	var root := VBoxContainer.new()
-	root.add_theme_constant_override("separation", 12)
-	if not s["playable"]:
-		root.add_child(_onboarding_panel())
-	# identity and strength
-	var top := HBoxContainer.new()
-	var ovr := FcDynastyUi.wl(str(s["overall"]), 54, true)
-	ovr.tooltip_text = "Team overall, from your 13-player roster"
-	top.add_child(ovr)
-	var id_box := VBoxContainer.new()
-	id_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	id_box.add_child(FcDynastyUi.wl("%s  (%s)" % [s["team_name"], s["abbreviation"]], 22))
-	id_box.add_child(note("Team overall. %s" % (("Identity: " + ", ".join(s["identity"])) if not s["identity"].is_empty() else "Set a lineup to see your identity."), 420))
-	var rec: Dictionary = s["record"]
-	id_box.add_child(FcDynastyUi.wl("Record %d-%d    Points %d-%d    Streak %s" % [rec["wins"], rec["losses"], rec["points_for"], rec["points_against"], _streak(int(rec["streak"]))], 14))
-	top.add_child(id_box)
-	root.add_child(top)
-	var featured := featured_card()
-	if not featured.is_empty():
-		root.add_child(_featured_panel(featured))
-	# recommended next activity
-	var next := _recommended(s)
-	var rec_panel := PanelContainer.new()
-	rec_panel.add_theme_stylebox_override("panel", FcDynastyStyle.box(FcUiTheme.ACCENT_SOFT, FcUiTheme.ACCENT, 2, 10, 10))
-	var rv := VBoxContainer.new()
-	rec_panel.add_child(rv)
-	rv.add_child(FcDynastyUi.wl("Recommended next: %s" % next["title"], 18, true))
-	rv.add_child(note(next["why"]))
-	rv.add_child(FcDynastyUi.btn(next["button"], func() -> void: show_tab(str(next["tab"]))))
-	root.add_child(rec_panel)
-	var row := HFlowContainer.new()   # two columns on a wide screen, one under the other on a phone
-	row.add_theme_constant_override("h_separation", 12)
-	row.add_theme_constant_override("v_separation", 12)
-	# collection and season
-	var col: Dictionary = s["collection"]
-	var left := VBoxContainer.new()
-	left.custom_minimum_size.x = 280
-	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left.add_child(heading("Collection"))
-	left.add_child(FcDynastyUi.wl("%d of %d cards (%d%%)" % [col["owned"], col["total"], col["percent"]]))
-	left.add_child(progress_bar(col["owned"], col["total"]))
-	var season: Dictionary = s["season"]
-	left.add_child(heading("Season"))
-	if season.is_empty():
-		left.add_child(note("The loaded release has no season yet."))
-	else:
-		left.add_child(FcDynastyUi.wl("%s: %d season points" % [season["name"], season["points"]]))
-		left.add_child(progress_bar(season["points"], maxi(season["top_milestone"], 1)))
-	row.add_child(left)
-	# challenges and packs
-	var right := VBoxContainer.new()
-	right.custom_minimum_size.x = 280
-	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right.add_child(heading("Current challenges"))
-	var shown := 0
-	for c in ctl.challenge_listing():
-		if c["claimed"] or shown >= 3:
-			continue
-		shown += 1
-		right.add_child(FcDynastyUi.wl("%s  %d/%d%s" % [c["title"], c["progress"], c["target"], "  (claim it!)" if c["completed"] else ""], 14))
-	if shown == 0:
-		right.add_child(note("No open challenges."))
-	right.add_child(heading("Packs you can open"))
-	var affordable := 0
-	for p in ctl.pack_listing():
-		if p["affordable"]:
-			affordable += 1
-			right.add_child(FcDynastyUi.wl("%s: %s %s" % [p["name"], FcDynastyStyle._n(p["amount"]), p["currency"]], 14))
-	if affordable == 0:
-		right.add_child(note("Nothing you can afford right now. Play games and finish challenges to earn credits."))
-	row.add_child(right)
-	root.add_child(row)
-	root.add_child(heading("Recent rewards and purchases"))
-	if s["recent"].is_empty():
-		root.add_child(note("Nothing yet."))
-	for t in s["recent"]:
-		root.add_child(FcDynastyUi.wl("%s   %s" % [_kind_name(str(t["kind"])), _deltas_text(t["deltas"])], 13))
-	root.add_child(note("Content release %s. Card ratings, attributes and badges are static: they never change from playing or duplicates." % s["release_id"], 600))
-	return root
+	return FcDynastyHub.build(self)
 
 
 ## The card the hub shows off: the highest-rated card the player owns that the loaded release still has (ties: the lower card id).
@@ -355,21 +284,6 @@ func featured_card() -> Dictionary:
 		if bool(row["available"]):
 			return row
 	return {}
-
-
-func _featured_panel(row: Dictionary) -> Control:
-	var box := HBoxContainer.new()
-	box.add_theme_constant_override("separation", 16)
-	box.add_child(FcCardView.build(row, {"size": FcCardFace.SIZE_STANDARD, "on_click": func() -> void: show_card_detail(str(row["card_id"]))}))
-	var words := VBoxContainer.new()
-	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var title := FcDynastyUi.wl("Featured card", FcUiTokens.TYPE_H3, true)
-	words.add_child(title)
-	words.add_child(FcDynastyUi.wl("%s (%s)" % [row["name"], row["edition"]], FcUiTokens.TYPE_BODY))
-	words.add_child(note("Your highest-rated card. Click it to inspect, compare or turn it over.", 320))
-	box.add_child(words)
-	return box
 
 
 func _recommended(s: Dictionary) -> Dictionary:

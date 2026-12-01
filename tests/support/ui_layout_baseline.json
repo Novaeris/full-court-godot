@@ -6,6 +6,7 @@
 		"phase8": "Phase 8 added the m_* screens (Dynasty in the mobile layout, must fit 412 px) and shrank the desktop Dynasty screens too (labels wrap, columns flow). main_menu etc. unchanged.",
 		"franchise_experience_m3": "owner_overview 194 to 231 (D-077 M3): the franchise header (crest, name, season, record pills) replaces the letterhead; still far under the 600 px Owner minimum window.",
 		"ui_overhaul_u2": "new_league 440 to 448 (D-079 U2): the New League dropdowns are filled with FcDropdown.set_items (fixes a script error on every change), which gives them the standard control height.",
+		"ui_overhaul_u5": "dynasty_hub 320 to 360, m_hub 320 to 360, dynasty_collection 230 to 316, dynasty_packs 280 to 300 (D-079 U5): the desktop Dynasty screens gained the shared top bar (breadcrumb, wallet) and the hub became a dashboard of 300 px panels; every one still fits the 412 px phone width.",
 		"remaining_widths": "owner (715) and Career creator (744) fit the 800 px minimum of D6; Dynasty hub 640 and lineup 740 are Phase 8 work toward a 412 px phone."
 	},
 	"career_creator": {
@@ -18,7 +19,7 @@
 	},
 	"dynasty_collection": {
 		"h": 130,
-		"w": 230
+		"w": 316
 	},
 	"dynasty_entry": {
 		"h": 278,
@@ -26,7 +27,7 @@
 	},
 	"dynasty_hub": {
 		"h": 130,
-		"w": 320
+		"w": 360
 	},
 	"dynasty_lineup": {
 		"h": 130,
@@ -34,7 +35,7 @@
 	},
 	"dynasty_packs": {
 		"h": 130,
-		"w": 280
+		"w": 300
 	},
 	"m_challenges": {
 		"h": 107,
@@ -50,7 +51,7 @@
 	},
 	"m_hub": {
 		"h": 107,
-		"w": 320
+		"w": 360
 	},
 	"m_lineup": {
 		"h": 107,
