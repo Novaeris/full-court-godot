@@ -169,3 +169,16 @@ func test_rail_footer_actions_stay_reachable_in_the_tab_layout() -> void:
 	assert_true(not pages.rail_footer.vertical, "a row beside the tabs")
 	assert_true(not pages.find_child("Rail", true, false).is_ancestor_of(save), "moved out of the hidden rail")
 	assert_true(pages.rail_footer.get_parent().visible, "and its new place is shown")
+
+
+func test_page_opened_fires_for_code_and_player_changes_alike() -> void:
+	var pages := FcNavPages.new()
+	host.add_child(pages)
+	for t in ["A", "B", "C"]:
+		pages.add_page(_label(t), t)
+	var seen: Array = []
+	pages.page_opened.connect(func(i: int) -> void: seen.append(i))
+	pages.current_tab = 2
+	pages.tab_button(1).pressed.emit()
+	pages.current_tab = 1
+	assert_eq(seen, [2, 1], "every real change, from code or a click, and no repeat for the same page")

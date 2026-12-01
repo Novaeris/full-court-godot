@@ -629,9 +629,8 @@ func show_career_hub() -> void:
 			tabs.add_lazy_page(titles[i], builders[i], icons[i])
 	tabs.custom_minimum_size.y = 380   # the sections keep a usable height; the whole hub scrolls when the window is short
 	tabs.current_tab = clampi(_last_career_tab, 0, 4)
-	tabs.tab_changed.connect(func(i: int) -> void:
-		_last_career_tab = i
-		top.breadcrumb.set_current(titles[i]))
+	tabs.tab_changed.connect(func(i: int) -> void: _last_career_tab = i)
+	tabs.page_opened.connect(func(i: int) -> void: top.breadcrumb.set_current(titles[i]))
 	body.add_child(tabs)
 	var id_note := FcUiTables.label("Career id %s. Saved to slot career_1; load it from the main menu." % card["profile_id"], FcUiTokens.TYPE_SMALL)
 	id_note.theme_type_variation = "MutedLabel"
@@ -1548,9 +1547,8 @@ func show_dashboard() -> void:
 			str(OWNER_SECTIONS[tab_name][0]), str(OWNER_SECTIONS[tab_name][1]))
 	box.add_child(_tabs)
 	_tabs.current_tab = clampi(_last_tab, 0, TAB_NAMES.size() - 1)
-	_tabs.tab_changed.connect(func(i: int) -> void:
-		_last_tab = i
-		top.breadcrumb.set_current(TAB_NAMES[i]))
+	_tabs.tab_changed.connect(func(i: int) -> void: _last_tab = i)
+	_tabs.page_opened.connect(func(i: int) -> void: top.breadcrumb.set_current(TAB_NAMES[i]))
 
 
 ## The time controls of the Owner top bar for the current phase: the main action of the phase is the gold one, at the right end.

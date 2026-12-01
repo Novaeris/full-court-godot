@@ -8,22 +8,9 @@ static func build(ctx: FcOwnerContext) -> Control:
 	var controller := ctx.controller
 	var w := controller.state.world
 	var b := controller.business()
-	var cap := w.rules_of_league(controller.league_id).cap
 	var summary := VBoxContainer.new()
-	summary.add_child(FcUiTables.label("Your franchise", FcUiTokens.TYPE_H3, true))
-	summary.add_child(FcUiTables.label("Payroll %s of a %s cap (hard limit %s). Cash %s. Debt %s. Value %s." % [
-		FcUiTables.money(w.payroll_of_team(b.id, controller.state.current_season)), FcUiTables.money(cap.salary_cap),
-		FcUiTables.money(cap.effective_limit()), FcUiTables.money(b.cash), FcUiTables.money(b.debt), FcUiTables.money(b.valuation)]))
-	summary.add_child(FcUiTables.label("Fan interest %d, brand %d, arena quality %d." % [b.fan_interest, b.brand, b.facilities_level]))
-	var executive := w.staff_in_role(b.id, FcStaffRole.Id.BUSINESS_EXECUTIVE)
-	var executive_label: Label
-	if executive == null:
-		executive_label = FcUiTables.label("No business executive: sponsorships, marketing and overhead all suffer. Hire one on the Staff tab.")
-	else:
-		executive_label = FcUiTables.label("Business executive %s: marketing %d (sponsorships and brand), financial acumen %d (overhead), community relations %d (fan interest)." % [executive.identity.full_name(), executive.skills.get_value("marketing"), executive.skills.get_value("financial_acumen"), executive.skills.get_value("community_relations")])
-	executive_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	executive_label.custom_minimum_size = Vector2(200, 0)
-	summary.add_child(executive_label)
+	summary.add_theme_constant_override("separation", FcUiTokens.SPACE_4)
+	summary.add_child(FcOwnerBusiness.dashboard(FcOwnerBusiness.model(controller)))   # the business dashboard (D-079 U6)
 	var rows: Array = []
 	var years: Array = []
 	for r in w.finances.all():

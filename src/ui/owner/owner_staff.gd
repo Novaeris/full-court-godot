@@ -16,6 +16,12 @@ static func build(ctx: FcOwnerContext) -> Control:
 		var m: FcStaffMember = w.staff.get_by_id(sc.staff_id)
 		rows.append([FcStaffRole.display_name(sc.role), m.identity.full_name(), m.reputation, m.experience_years, FcUiTables.money(sc.salary_for(controller.state.current_season)), sc.end_season()])
 		ids.append(m.id)
+	# the organisation at a glance (D-079 U6): first on the Front office page, or on top of the staff list for a spectator
+	var org := FcOwnerBusiness.org_chart(FcOwnerBusiness.org_model(controller))
+	if controller.state.mode == FcGameState.MODE_OWNER:
+		front.add_child(org)
+	else:
+		box.add_child(org)
 	if controller.state.mode == FcGameState.MODE_OWNER:
 		var chemistry := controller.staff_chemistry()
 		front.add_child(FcUiTables.label("Staff chemistry: %d / 100 (%s)" % [chemistry["score"], chemistry["label"]], FcUiTokens.TYPE_H3, true))

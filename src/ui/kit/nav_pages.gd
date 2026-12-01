@@ -9,6 +9,8 @@ extends VBoxContainer
 ## Slots: `rail_header` (above the rail items), `rail_footer` (below them) and `content_top` (above the open page) take any controls.
 
 signal tab_changed(index: int)
+## Emitted whenever the open page changes, by the player or by code (a breadcrumb follows this one; tab_changed is the player's choice only).
+signal page_opened(index: int)
 
 ## Below this width the rail gives way to the tab bar (Owner and Career stay usable at 800x600).
 const RAIL_MIN_WIDTH := 980.0
@@ -139,6 +141,8 @@ func open(index: int, from_player: bool = false) -> void:
 	_tabs.select(str(_current))
 	for i in _entries.size():
 		(_entries[i]["button"] as Button).set_pressed_no_signal(i == _current)
+	if changed:
+		page_opened.emit(_current)
 	if changed and from_player:
 		FcMotion.fade_in(page, FcUiTokens.DUR_FAST)
 		tab_changed.emit(_current)
