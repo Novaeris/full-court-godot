@@ -3,6 +3,9 @@
 Newest first. Written so someone returning after a break can see where things stand. This is a dated history: an entry describes the state on its date. **For what is built now, see [FEATURE_MATRIX.md](FEATURE_MATRIX.md); for current test totals, see [TESTING.md](TESTING.md).**
 The repository was published to GitHub on 2026-11-17 at the founder's request (public: https://github.com/Novaeris/full-court-godot, remote `origin`, branch `main`). Commits are pushed when the founder asks (the 2026-12-01 plan asks for a push after every milestone).
 
+## 2026-12-01: N5, integration and release checks
+A new long-run tool (`tools/season_stress.gd`) plays many seasons through the clock and checks dates, duplicate events, rosters, contracts, the deadline and the integrity checker after each season: 5 seasons of a 30-team Owner league and 6 Career seasons found no problems. A 50-season league still saves in 6.2 MB (within the agreed limit) and loads in under a second, and a season takes the same time in year three as in year one. The Windows release build was rebuilt and its packaged self-test passes. Still for a person: a look at the new screens, the asking-price rule (#18), real devices, and the legal review.
+
 ## 2026-12-01: N4, the season lifecycle
 The All-Star break now has a real game: the best healthy players of each conference play each other on the All-Star day, with an All-Star MVP. It is an exhibition, so it changes no standings, statistics or injuries. The draft lottery is announced on its day (who won the top picks and who moved up). The offseason calendar now matches what the game does, in order: owners' meeting, lottery, draft, free agency; the game's date moves to each step and never goes backwards. A test plays two full seasons through the clock with the integrity check after every single day and a save and reload at every phase.
 

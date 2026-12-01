@@ -85,6 +85,19 @@ Each screen is laid out inside a REAL `SubViewport` of the window size, then the
 - **Open:** the 10-cycle leak criterion (growth of at most 10 MB) was not met in several runs (6 to 24 MB, no node or orphan leak); see the report. Never measured on weaker GPUs, integrated graphics, Mac, or any device.
 - **Not built:** a commentary voice (the interface exists, nothing implements it), Full Court Tonight for Career and Dynasty. (3D was removed entirely, D-078.)
 
+## Next development phase (2026-12-01, D-080)
+| Check | Result |
+|---|---|
+| Unit / live / validator / Studio smoke | 1,757 / 0, 230 / 0, 0 problems, PASS (see TESTING.md) |
+| Owner long run (`tools/season_stress.gd seasons=5 teams=30 check_every=7`) | exit 0, 0 problems: dates always move forward, one All-Star game and one Player of the Week per week, every game played once, no trade after the deadline, legal rosters, every rostered player under contract, integrity checker clean |
+| Career long run (`... mode=career seasons=6 check_every=7`) | exit 0, 0 problems |
+| 50 seasons (`tools/play_seasons.gd seasons=50 teams=12 conferences=2 divisions=2 seed=9`) | every season OK; save 6.2 MB (limit 1.5x the 5.2 MB baseline = 7.8 MB), written in 0.6 s, read in 0.7 s; 3.2 s per season |
+| Speed over time | a 30-team season takes about 31 s on this machine in each of three consecutive seasons (`tools/league_activity_report.gd`); the in-season league activity costs nothing measurable (34.7 s before it on the same machine) |
+| Windows release export | `./tools/export_windows.ps1` exit 0, `FullCourt.exe` 115 MB; `FullCourt.exe --headless -- --selftest`: SELFTEST OK, exit 0 |
+| Real-click tool | every clock step passes in a real window; the free-agent signing step fails before and after this phase (INTEGRATION_AUDIT #18) |
+| Not re-run in this phase | Android export, emulator, `simulate_games` (the game simulator was not changed), economy and owner stress tools |
+| Physical hardware | still none (Android phone, iOS, gamepad, screen reader): see sections 3 to 5 |
+
 ## Known limits to carry forward
 - Player visuals are tiers 0 to 2 (monogram, card art, procedural figure); full-body poses are a designed slot, not built (D5). 3D was removed (D-078).
 - Engine messages such as "Lambda capture ... was freed" appear when a live test frees a pack reveal while a tween runs; they are not script errors.
